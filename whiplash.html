@@ -1,0 +1,973 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Whiplash</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+:root{
+  --bg:#080808;--bg2:#111;--bg3:#1a1a1a;--bg4:#222;
+  --glass:rgba(255,255,255,0.04);
+  --border:rgba(255,255,255,0.07);--border2:rgba(255,255,255,0.13);
+  --text:#f0f0f0;--text2:#aaa;--text3:#555;
+  --gold:#f59e0b;--gold2:rgba(245,158,11,0.15);--gold3:rgba(245,158,11,0.08);
+  --blue:#3b82f6;--blue2:rgba(59,130,246,0.15);
+  --green:#22c55e;--green2:rgba(34,197,94,0.15);
+  --red:#ef4444;--red2:rgba(239,68,68,0.15);
+  --purple:#a855f7;--purple2:rgba(168,85,247,0.15);
+  --font:'Sora',sans-serif;
+  --r:16px;--r2:12px;--r3:8px;--r4:24px;
+}
+html,body{height:100%;background:#000;font-family:var(--font);}
+.device{max-width:390px;min-height:100vh;margin:0 auto;background:var(--bg);position:relative;overflow:hidden;}
+.screen{position:absolute;inset:0;overflow-y:auto;overflow-x:hidden;padding-bottom:84px;display:none;}
+.screen.active{display:block;}
+.screen::-webkit-scrollbar{display:none;}
+.topbar{position:sticky;top:0;z-index:20;background:rgba(8,8,8,0.94);backdrop-filter:blur(20px);padding:14px 20px 10px;display:flex;align-items:center;justify-content:space-between;border-bottom:0.5px solid var(--border);}
+.topbar-title{font-size:16px;font-weight:800;letter-spacing:-.4px;color:var(--text);}
+.topbar-sub{font-size:11px;color:var(--text3);margin-top:1px;}
+.bnav{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:390px;background:rgba(8,8,8,0.97);backdrop-filter:blur(20px);border-top:0.5px solid var(--border);display:flex;z-index:30;padding:8px 0 max(12px,env(safe-area-inset-bottom));}
+.bnav-item{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;cursor:pointer;padding:4px 2px;font-size:9px;font-weight:600;color:var(--text3);transition:color .15s;}
+.bnav-item.on{color:var(--gold);}
+.bnav-icon{font-size:16px;line-height:1;}
+.fab{position:fixed;bottom:88px;right:20px;width:52px;height:52px;border-radius:50%;background:var(--gold);color:#000;font-size:24px;border:none;cursor:pointer;display:flex;align-items:center;justify-content:center;box-shadow:0 4px 20px rgba(245,158,11,.35);z-index:25;transition:transform .15s;font-weight:900;}
+.fab:active{transform:scale(.9);}
+.overlay{position:fixed;inset:0;background:rgba(0,0,0,0);z-index:50;display:flex;align-items:flex-end;pointer-events:none;transition:background .2s;}
+.overlay.open{background:rgba(0,0,0,.75);pointer-events:all;}
+.sheet{background:#111;border-radius:24px 24px 0 0;padding:20px 20px max(24px,env(safe-area-inset-bottom));width:100%;max-width:390px;margin:0 auto;transform:translateY(100%);transition:transform .3s cubic-bezier(.34,1.2,.64,1);max-height:93vh;overflow-y:auto;}
+.sheet::-webkit-scrollbar{display:none;}
+.overlay.open .sheet{transform:translateY(0);}
+.sh-handle{width:36px;height:4px;background:rgba(255,255,255,.1);border-radius:2px;margin:0 auto 18px;}
+.sh-title{font-size:17px;font-weight:800;color:var(--text);letter-spacing:-.4px;margin-bottom:3px;}
+.sh-sub{font-size:12px;color:var(--text3);margin-bottom:14px;}
+.input-field{width:100%;background:var(--bg3);border:0.5px solid var(--border2);border-radius:var(--r3);padding:12px;font-family:var(--font);font-size:14px;color:var(--text);outline:none;margin-bottom:10px;}
+.input-field::placeholder{color:var(--text3);}
+.textarea-field{width:100%;background:var(--bg3);border:0.5px solid var(--border2);border-radius:var(--r3);padding:12px;font-family:var(--font);font-size:13px;color:var(--text);outline:none;resize:none;min-height:64px;margin-bottom:10px;line-height:1.5;}
+.input-label{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;color:var(--text3);margin-bottom:6px;}
+.btn{padding:12px 20px;border-radius:var(--r3);border:none;font-family:var(--font);font-size:13px;font-weight:700;cursor:pointer;transition:all .15s;}
+.btn:active{transform:scale(.97);}
+.btn-gold{background:var(--gold);color:#000;}
+.btn-ghost{background:var(--bg3);color:var(--text2);border:0.5px solid var(--border2);}
+.btn-danger{background:var(--red2);color:var(--red);border:0.5px solid var(--red);}
+.toast{position:fixed;bottom:100px;left:50%;transform:translateX(-50%) translateY(10px);background:var(--gold);color:#000;font-size:12px;font-weight:700;padding:8px 16px;border-radius:20px;opacity:0;transition:all .25s;z-index:99;pointer-events:none;white-space:nowrap;}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0);}
+.lut{position:fixed;top:60px;left:50%;transform:translateX(-50%) scale(.8);background:linear-gradient(135deg,#1a1000,#2a1800);border:0.5px solid var(--gold);color:var(--text);padding:16px 24px;border-radius:var(--r4);z-index:200;opacity:0;pointer-events:none;transition:all .35s;text-align:center;min-width:220px;}
+.lut.show{opacity:1;transform:translateX(-50%) scale(1);}
+.sec-title{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.8px;color:var(--text3);margin-bottom:10px;}
+.chip-grid{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px;}
+.chip-opt{padding:6px 12px;border-radius:20px;background:var(--bg3);border:0.5px solid var(--border2);font-family:var(--font);font-size:11px;font-weight:700;cursor:pointer;color:var(--text2);}
+.chip-opt.sel{background:var(--gold);color:#000;border-color:var(--gold);}
+.color-grid{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px;}
+.color-btn{width:28px;height:28px;border-radius:50%;cursor:pointer;border:2.5px solid transparent;}
+.color-btn.sel{border-color:#fff;}
+.stepper-row{display:flex;align-items:center;gap:12px;margin-bottom:12px;}
+.step-btn{width:30px;height:30px;border-radius:50%;border:0.5px solid var(--border2);background:var(--bg3);cursor:pointer;font-size:18px;font-family:var(--font);font-weight:700;color:var(--text);display:flex;align-items:center;justify-content:center;}
+.step-val{font-size:17px;font-weight:800;color:var(--text);min-width:28px;text-align:center;}
+@keyframes fadeUp{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}
+.fu{animation:fadeUp .28s ease both;}
+.home-hero{margin:16px 16px 0;background:linear-gradient(135deg,#0d0800,#1a1200);border:0.5px solid rgba(245,158,11,.2);border-radius:var(--r4);padding:20px;position:relative;overflow:hidden;}
+.home-hero::before{content:'';position:absolute;top:-40px;right:-40px;width:160px;height:160px;border-radius:50%;background:radial-gradient(circle,rgba(245,158,11,.1),transparent);}
+.hero-label{font-size:11px;color:rgba(245,158,11,.5);text-transform:uppercase;letter-spacing:.8px;}
+.hero-title{font-size:22px;font-weight:800;color:var(--text);letter-spacing:-.6px;margin:4px 0 14px;}
+.hero-row{display:flex;gap:16px;}
+.hstat-val{font-size:22px;font-weight:800;color:var(--text);letter-spacing:-.6px;}
+.hstat-lbl{font-size:9px;color:rgba(255,255,255,.3);text-transform:uppercase;margin-top:1px;}
+.alert-card{margin:10px 16px 0;border-radius:var(--r2);padding:12px 14px;border:0.5px solid;}
+.beaten-banner{margin:12px 16px 0;background:linear-gradient(135deg,#0d0800,#1a1000);border:0.5px solid rgba(245,158,11,.25);border-radius:var(--r2);padding:14px 16px;}
+.bb-title{font-size:10px;font-weight:800;color:rgba(245,158,11,.6);text-transform:uppercase;letter-spacing:.8px;margin-bottom:8px;}
+.bb-item{display:flex;align-items:center;gap:8px;padding:5px 0;border-bottom:0.5px solid rgba(255,255,255,.05);}
+.bb-item:last-child{border-bottom:none;}
+.feed-card{background:var(--bg2);border:0.5px solid var(--border);border-radius:var(--r2);padding:12px 14px;margin-bottom:8px;}
+.feed-tag{font-size:9px;font-weight:800;text-transform:uppercase;letter-spacing:.5px;padding:2px 7px;border-radius:20px;display:inline-block;}
+.feed-title{font-size:14px;font-weight:700;color:var(--text);margin:5px 0 3px;line-height:1.3;}
+.feed-body{font-size:12px;color:var(--text2);line-height:1.5;}
+.book-card{background:var(--bg2);border:0.5px solid var(--border);border-radius:var(--r2);padding:14px;margin-bottom:8px;cursor:pointer;}
+.book-top{display:flex;align-items:flex-start;gap:12px;margin-bottom:10px;}
+.book-cover{width:44px;height:58px;border-radius:6px;display:flex;align-items:center;justify-content:center;font-size:22px;flex-shrink:0;}
+.bprog-bg{height:4px;background:var(--bg3);border-radius:2px;overflow:hidden;margin-bottom:5px;}
+.bprog-fill{height:100%;border-radius:2px;transition:width .5s;}
+.bstat{background:var(--bg3);border-radius:var(--r3);padding:7px;text-align:center;flex:1;}
+.bstat-val{font-size:13px;font-weight:800;color:var(--text);}
+.bstat-lbl{font-size:9px;color:var(--text3);margin-top:1px;}
+.insight-card{background:var(--bg3);border:0.5px solid var(--border);border-radius:var(--r3);padding:12px;margin-bottom:6px;}
+.ic-num{font-size:9px;font-weight:800;color:var(--gold);text-transform:uppercase;letter-spacing:.5px;margin-bottom:4px;}
+.ic-apply{margin-top:7px;padding:7px 9px;background:var(--gold3);border-radius:6px;font-size:11px;color:var(--gold);line-height:1.4;}
+.skill-card{background:var(--bg2);border:0.5px solid var(--border);border-radius:var(--r2);padding:14px;margin-bottom:8px;cursor:pointer;}
+.skill-icon{width:38px;height:38px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:17px;flex-shrink:0;}
+.skill-bar-bg{height:3px;background:var(--bg3);border-radius:2px;overflow:hidden;margin:6px 0;}
+.skill-bar-fill{height:100%;border-radius:2px;transition:width .5s;}
+.level-badge{display:inline-flex;align-items:center;gap:5px;padding:3px 10px;border-radius:20px;font-size:10px;font-weight:800;}
+.subcard{background:var(--bg3);border:0.5px solid var(--border);border-radius:var(--r3);padding:12px;margin-bottom:6px;}
+.sub-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px;}
+.sub-name{font-size:13px;font-weight:700;color:var(--text);}
+.sub-act{font-size:15px;color:var(--text3);cursor:pointer;padding:2px 5px;}
+.goal-item{display:flex;align-items:center;gap:8px;padding:8px 0;border-bottom:0.5px solid var(--border);}
+.goal-item:last-child{border-bottom:none;}
+.goal-info{flex:1;min-width:0;}
+.goal-name{font-size:12px;color:var(--text2);}
+.goal-name.done{text-decoration:line-through;color:var(--text3);}
+.goal-prog{font-size:10px;color:var(--text3);margin-top:1px;}
+.goal-freq{font-size:9px;color:var(--text3);background:var(--bg4);padding:2px 6px;border-radius:20px;}
+.sk-tab{transition:all .15s;}
+.cal-sel{padding:10px 16px;display:flex;gap:6px;overflow-x:auto;}
+.cal-sel::-webkit-scrollbar{display:none;}
+.cal-sel-item{flex-shrink:0;padding:5px 11px;border-radius:20px;font-size:11px;font-weight:600;cursor:pointer;border:0.5px solid var(--border2);background:var(--bg2);color:var(--text2);white-space:nowrap;}
+.cal-sel-item.on{color:#000;border-color:transparent;}
+.months-wrap{padding:0 16px 20px;}
+.month-block{margin-bottom:18px;}
+.month-name{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:1px;color:var(--text3);margin-bottom:7px;}
+.wd-row{display:grid;grid-template-columns:repeat(7,1fr);gap:2px;margin-bottom:2px;}
+.wd-lbl{text-align:center;font-size:9px;font-weight:600;color:var(--text3);}
+.day-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:2px;}
+.dc{aspect-ratio:1;border-radius:4px;display:flex;align-items:center;justify-content:center;font-size:9.5px;font-weight:500;cursor:pointer;transition:all .12s;user-select:none;}
+.dc.empty{cursor:default;}
+.dc.none{background:rgba(255,255,255,0.04);color:var(--text3);}
+.dc.done{color:#000;}
+.dc.today{outline:2px solid var(--gold);outline-offset:1px;font-weight:800;color:var(--text);}
+.dc.future{opacity:.25;cursor:default;}
+.dc:not(.empty):not(.future):active{transform:scale(.82);}
+.record-card{background:var(--bg2);border:0.5px solid var(--border);border-radius:var(--r2);padding:14px;margin-bottom:8px;cursor:pointer;}
+.rprog-bg{height:5px;background:var(--bg3);border-radius:3px;overflow:hidden;margin-bottom:8px;}
+.rprog-fill{height:100%;border-radius:3px;transition:width .6s;}
+.rstat{background:var(--bg3);border-radius:var(--r3);padding:8px;text-align:center;flex:1;}
+.rstat-val{font-size:14px;font-weight:800;color:var(--text);}
+.rstat-lbl{font-size:9px;color:var(--text3);margin-top:1px;}
+.model-card{background:var(--bg2);border:0.5px solid var(--border);border-radius:var(--r2);padding:14px;margin-bottom:8px;cursor:pointer;}
+.model-avatar{width:46px;height:46px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:20px;flex-shrink:0;}
+.model-tag{display:inline-block;font-size:10px;font-weight:600;padding:2px 7px;border-radius:20px;background:var(--bg3);color:var(--text2);margin:2px 3px 2px 0;}
+.excuse-card{background:var(--bg2);border:0.5px solid rgba(239,68,68,.2);border-radius:var(--r2);padding:13px;margin-bottom:8px;}
+.excuse-type{font-size:9px;font-weight:800;text-transform:uppercase;padding:2px 7px;border-radius:20px;background:var(--red2);color:var(--red);}
+.grat-card{background:var(--bg2);border:0.5px solid rgba(245,158,11,.15);border-radius:var(--r2);padding:13px;margin-bottom:8px;}
+.grat-dot{width:6px;height:6px;border-radius:50%;background:var(--gold);margin-top:5px;flex-shrink:0;}
+.detail-back{display:flex;align-items:center;gap:7px;cursor:pointer;}
+.sk-insight-card{background:var(--bg3);border:0.5px solid var(--border);border-radius:var(--r2);padding:13px;margin-bottom:8px;}
+</style>
+</head>
+<body>
+<div class="device">
+<div class="toast" id="toast"></div>
+<div class="lut" id="lut">
+  <div style="font-size:24px;margin-bottom:4px" id="lut-icon">⚡</div>
+  <div style="font-size:15px;font-weight:800;color:var(--gold)" id="lut-title">Nível 2!</div>
+  <div style="font-size:11px;color:var(--text3);margin-top:2px" id="lut-sub">Subiu de nível</div>
+</div>
+
+<!-- HOME -->
+<div class="screen active" id="s-home">
+  <div class="topbar"><div><div class="topbar-title">WHIPLASH ⚡</div><div class="topbar-sub" id="home-date"></div></div><div style="font-size:20px">🔱</div></div>
+  <div class="home-hero fu">
+    <div class="hero-label">Jornada de elite</div>
+    <div class="hero-title" id="home-title">Bom dia.</div>
+    <div class="hero-row">
+      <div><div class="hstat-val" id="h-books">0</div><div class="hstat-lbl">Livros</div></div>
+      <div><div class="hstat-val" id="h-recs">0</div><div class="hstat-lbl">Recordes</div></div>
+      <div><div class="hstat-val" id="h-grat">0</div><div class="hstat-lbl">Gratidões</div></div>
+      <div><div class="hstat-val" id="h-xp">0</div><div class="hstat-lbl">XP</div></div>
+    </div>
+  </div>
+  <div id="today-alerts" style="margin-top:4px"></div>
+  <div id="beaten-wrap" style="display:none"><div class="beaten-banner"><div class="bb-title">🏆 Recordes Batidos</div><div id="beaten-list"></div></div></div>
+  <div style="margin:14px 16px 0"><div class="sec-title">Atualizações</div><div id="home-feed"></div></div>
+  <div style="height:8px"></div>
+</div>
+
+<!-- LIVROS -->
+<div class="screen" id="s-books">
+  <div class="topbar"><div><div class="topbar-title">Biblioteca</div><div class="topbar-sub" id="books-sub"></div></div></div>
+  <div style="padding:10px 16px 0" id="books-list"></div>
+  <div style="height:8px"></div>
+</div>
+
+<!-- LIVRO DETALHE -->
+<div class="screen" id="s-book-detail">
+  <div class="topbar">
+    <div class="detail-back" id="back-book"><span style="font-size:18px;color:var(--text3)">←</span><span style="font-size:13px;font-weight:600;color:var(--text2)">Biblioteca</span></div>
+    <div style="display:flex;gap:12px"><div style="font-size:12px;font-weight:700;color:var(--gold);cursor:pointer" id="bk-insight-btn">+ Insight</div><div style="font-size:12px;font-weight:700;color:var(--text2);cursor:pointer" id="bk-edit-btn">Editar</div></div>
+  </div>
+  <div id="book-detail-content" style="padding:0 16px"></div>
+  <div style="height:8px"></div>
+</div>
+
+<!-- HABILIDADES -->
+<div class="screen" id="s-skills">
+  <div class="topbar"><div><div class="topbar-title">Habilidades</div><div class="topbar-sub" id="skills-sub"></div></div></div>
+  <div style="padding:10px 16px 0" id="skills-list"></div>
+  <div style="height:8px"></div>
+</div>
+
+<!-- HABILIDADE DETALHE -->
+<div class="screen" id="s-skill-detail">
+  <div class="topbar">
+    <div class="detail-back" id="back-skill"><span style="font-size:18px;color:var(--text3)">←</span><span style="font-size:13px;font-weight:600;color:var(--text2)">Habilidades</span></div>
+    <div style="display:flex;gap:12px"><div style="font-size:20px;font-weight:900;cursor:pointer;color:var(--gold)" id="sk-add-sub-btn">+</div><div style="font-size:12px;font-weight:700;color:var(--text2);cursor:pointer" id="sk-edit-btn-top">Editar</div></div>
+  </div>
+  <div style="display:flex;margin:12px 16px 0;background:var(--bg2);border-radius:var(--r3)">
+    <div class="sk-tab" id="sk-tab-subs" data-tab="subs" style="flex:1;padding:9px;text-align:center;font-size:12px;font-weight:700;cursor:pointer;border-radius:var(--r3)">Temas</div>
+    <div class="sk-tab" id="sk-tab-cal" data-tab="cal" style="flex:1;padding:9px;text-align:center;font-size:12px;font-weight:700;cursor:pointer;border-radius:var(--r3);color:var(--text3)">Calendário</div>
+    <div class="sk-tab" id="sk-tab-insights" data-tab="insights" style="flex:1;padding:9px;text-align:center;font-size:12px;font-weight:700;cursor:pointer;border-radius:var(--r3);color:var(--text3)">Insights</div>
+  </div>
+  <div id="sk-panel-subs" style="padding:12px 16px 0"></div>
+  <div id="sk-panel-cal" style="display:none"></div>
+  <div id="sk-panel-insights" style="display:none;padding:12px 16px 0"></div>
+  <div style="height:8px"></div>
+</div>
+
+<!-- RECORDES -->
+<div class="screen" id="s-records">
+  <div class="topbar"><div><div class="topbar-title">Recordes</div><div class="topbar-sub" id="records-sub"></div></div></div>
+  <div style="padding:10px 16px 0" id="records-list"></div>
+  <div style="height:8px"></div>
+</div>
+
+<!-- MODELAGEM -->
+<div class="screen" id="s-models">
+  <div class="topbar"><div><div class="topbar-title">Modelagem</div><div class="topbar-sub">Aprenda com os melhores</div></div></div>
+  <div style="padding:10px 16px 0" id="models-list"></div>
+  <div style="height:8px"></div>
+</div>
+
+<!-- MODELO DETALHE -->
+<div class="screen" id="s-model-detail">
+  <div class="topbar">
+    <div class="detail-back" id="back-model"><span style="font-size:18px;color:var(--text3)">←</span><span style="font-size:13px;font-weight:600;color:var(--text2)">Modelagem</span></div>
+    <div style="font-size:12px;font-weight:700;color:var(--text2);cursor:pointer" id="mo-edit-btn-top">Editar</div>
+  </div>
+  <div id="model-detail-content" style="padding:0 16px"></div>
+  <div style="height:8px"></div>
+</div>
+
+<!-- DESCULPAS -->
+<div class="screen" id="s-excuses">
+  <div class="topbar"><div><div class="topbar-title">Desculpas & Bloqueios</div><div class="topbar-sub" id="excuses-sub"></div></div></div>
+  <div style="padding:10px 16px 0" id="excuses-list"></div>
+  <div style="height:8px"></div>
+</div>
+
+<!-- GRATIDAO -->
+<div class="screen" id="s-gratitude">
+  <div class="topbar"><div><div class="topbar-title">Gratidão</div><div class="topbar-sub" id="grat-sub"></div></div></div>
+  <div style="padding:10px 16px 0" id="grat-list"></div>
+  <div style="height:8px"></div>
+</div>
+
+<button class="fab" id="fab-btn">+</button>
+<div class="bnav">
+  <div class="bnav-item on" id="nav-home"><div class="bnav-icon">🏠</div>Início</div>
+  <div class="bnav-item" id="nav-books"><div class="bnav-icon">📚</div>Livros</div>
+  <div class="bnav-item" id="nav-skills"><div class="bnav-icon">⚡</div>Habilidades</div>
+  <div class="bnav-item" id="nav-records"><div class="bnav-icon">🏆</div>Recordes</div>
+  <div class="bnav-item" id="nav-more"><div class="bnav-icon">☰</div>Mais</div>
+</div>
+
+<!-- MODALS -->
+<div class="overlay" id="modal-book"><div class="sheet">
+  <div class="sh-handle"></div><div class="sh-title" id="bk-modal-title">Novo Livro</div>
+  <div class="input-label">Título *</div><input class="input-field" id="bk-title" placeholder="Nome do livro">
+  <div class="input-label">Autor</div><input class="input-field" id="bk-author" placeholder="Autor">
+  <div class="input-label">Total de páginas *</div><input class="input-field" id="bk-pages" type="number" placeholder="Ex: 320">
+  <div class="input-label">Emoji</div><input class="input-field" id="bk-emoji" placeholder="Ex: 📖" maxlength="4">
+  <div class="input-label">Cor</div><div class="color-grid" id="bk-color-grid"></div>
+  <div class="input-label">Meta diária</div>
+  <div class="stepper-row"><button class="step-btn" id="bk-time-minus">−</button><span class="step-val" id="bk-time-val">30</span><button class="step-btn" id="bk-time-plus">+</button><span style="font-size:12px;color:var(--text3)">min/dia</span></div>
+  <div class="input-label">Frequência</div>
+  <div class="stepper-row"><button class="step-btn" id="bk-freq-minus">−</button><span class="step-val" id="bk-freq-val">5</span><button class="step-btn" id="bk-freq-plus">+</button><span style="font-size:12px;color:var(--text3)">dias/semana</span></div>
+  <div class="input-label">Período</div>
+  <div style="display:flex;gap:8px;margin-bottom:12px"><input class="input-field" id="bk-start" type="date" style="flex:1;margin:0"><input class="input-field" id="bk-end" type="date" style="flex:1;margin:0"></div>
+  <div style="display:flex;gap:8px;margin-top:8px"><button class="btn btn-gold" style="flex:1;padding:13px" id="bk-save-btn">Salvar</button><button class="btn btn-ghost" style="padding:13px 16px" id="bk-cancel-btn">Cancelar</button></div>
+  <div id="bk-delete-wrap" style="display:none;margin-top:10px"><button class="btn btn-danger" style="width:100%;padding:12px" id="bk-delete-btn">Excluir</button></div>
+</div></div>
+
+<div class="overlay" id="modal-rlog"><div class="sheet">
+  <div class="sh-handle"></div><div class="sh-title">Registrar leitura</div>
+  <div id="rl-book-sel" style="margin-bottom:12px"></div>
+  <div class="input-label">Página atual *</div><input class="input-field" id="rl-page" type="number" placeholder="Em qual página parou?">
+  <div class="input-label">Tempo (min)</div><input class="input-field" id="rl-time" type="number" placeholder="Quantos minutos leu?">
+  <div class="input-label">Nota rápida</div><input class="input-field" id="rl-note" placeholder="Algo marcante...">
+  <div style="display:flex;gap:8px"><button class="btn btn-gold" style="flex:1;padding:13px" id="rl-save-btn">Registrar</button><button class="btn btn-ghost" style="padding:13px 16px" id="rl-cancel-btn">Cancelar</button></div>
+</div></div>
+
+<div class="overlay" id="modal-insight"><div class="sheet">
+  <div class="sh-handle"></div><div class="sh-title">Novo Insight</div><div class="sh-sub" id="ins-book-name">Livro</div>
+  <div class="input-label">Ideia principal *</div><input class="input-field" id="ins-title" placeholder="Ex: A importância do foco profundo">
+  <div class="input-label">Desenvolvimento</div><textarea class="textarea-field" id="ins-body" rows="3" placeholder="Detalhe o insight..."></textarea>
+  <div class="input-label">Como aplicar</div><textarea class="textarea-field" id="ins-apply" rows="2" placeholder="Como usar na minha vida..."></textarea>
+  <div style="display:flex;gap:8px"><button class="btn btn-gold" style="flex:1;padding:13px" id="ins-save-btn">Salvar</button><button class="btn btn-ghost" style="padding:13px 16px" id="ins-cancel-btn">Cancelar</button></div>
+</div></div>
+
+<div class="overlay" id="modal-skill"><div class="sheet">
+  <div class="sh-handle"></div><div class="sh-title" id="sk-modal-title">Nova Habilidade</div>
+  <div class="input-label">Nome *</div><input class="input-field" id="sk-name" placeholder="Ex: Comunicação, Vendas, BJJ...">
+  <div class="input-label">Descrição</div><input class="input-field" id="sk-desc" placeholder="Por que quer dominar?">
+  <div class="input-label">Emoji</div><input class="input-field" id="sk-emoji" placeholder="Ex: 🎤" maxlength="4">
+  <div class="input-label">Cor</div><div class="color-grid" id="sk-color-grid"></div>
+  <div style="display:flex;gap:8px"><button class="btn btn-gold" style="flex:1;padding:13px" id="sk-save-btn">Salvar</button><button class="btn btn-ghost" style="padding:13px 16px" id="sk-cancel-btn">Cancelar</button></div>
+  <div id="sk-delete-wrap" style="display:none;margin-top:10px"><button class="btn btn-danger" style="width:100%;padding:12px" id="sk-delete-btn">Excluir</button></div>
+</div></div>
+
+<div class="overlay" id="modal-sub"><div class="sheet">
+  <div class="sh-handle"></div><div class="sh-title" id="sub-modal-title">Novo Tema</div><div class="sh-sub" id="sub-modal-parent">Sub-habilidade</div>
+  <div class="input-label">Nome *</div><input class="input-field" id="sub-name" placeholder="Ex: Oratória, Persuasão...">
+  <div class="input-label">Descrição</div><input class="input-field" id="sub-desc" placeholder="O que é este tema?">
+  <div style="display:flex;gap:8px"><button class="btn btn-gold" style="flex:1;padding:13px" id="sub-save-btn">Salvar</button><button class="btn btn-ghost" style="padding:13px 16px" id="sub-cancel-btn">Cancelar</button></div>
+  <div id="sub-delete-wrap" style="display:none;margin-top:10px"><button class="btn btn-danger" style="width:100%;padding:12px" id="sub-delete-btn">Excluir</button></div>
+</div></div>
+
+<div class="overlay" id="modal-goal"><div class="sheet">
+  <div class="sh-handle"></div><div class="sh-title" id="goal-modal-title">Nova Meta</div><div class="sh-sub" id="goal-modal-sub">Sub-habilidade</div>
+  <div class="input-label">Nome da meta *</div><input class="input-field" id="goal-name" placeholder="Ex: Fazer palestra no evento X">
+  <div class="input-label">Tipo</div><div class="chip-grid" id="goal-type-grid"></div>
+  <div class="input-label">Frequência</div><div class="chip-grid" id="goal-freq-grid"></div>
+  <div class="input-label">Número alvo</div>
+  <div class="stepper-row"><button class="step-btn" id="goal-target-minus">−</button><span class="step-val" id="goal-target-val">10</span><button class="step-btn" id="goal-target-plus">+</button><span style="font-size:12px;color:var(--text3)" id="goal-target-unit">vezes</span></div>
+  <div class="input-label">Data início</div><input class="input-field" id="goal-start" type="date">
+  <div class="input-label">Data fim (opcional)</div><input class="input-field" id="goal-end" type="date">
+  <div style="font-size:11px;color:var(--text3);margin:-4px 0 10px">Aparecerá como alerta na home nos dias programados.</div>
+  <div style="display:flex;gap:8px"><button class="btn btn-gold" style="flex:1;padding:13px" id="goal-save-btn">Salvar</button><button class="btn btn-ghost" style="padding:13px 16px" id="goal-cancel-btn">Cancelar</button></div>
+</div></div>
+
+<div class="overlay" id="modal-record"><div class="sheet">
+  <div class="sh-handle"></div><div class="sh-title" id="rc-modal-title">Novo Recorde</div>
+  <div class="input-label">Nome *</div><input class="input-field" id="rc-name" placeholder="Ex: 10 campeonatos em 1 ano">
+  <div class="input-label">Descrição</div><textarea class="textarea-field" id="rc-desc" rows="2" placeholder="Detalhe o desafio..."></textarea>
+  <div class="input-label">Meta</div>
+  <div class="stepper-row"><button class="step-btn" id="rc-goal-minus">−</button><span class="step-val" id="rc-goal-val">10</span><button class="step-btn" id="rc-goal-plus">+</button><span style="font-size:12px;color:var(--text3)">unidades</span></div>
+  <div class="input-label">Unidade</div><input class="input-field" id="rc-unit" placeholder="Ex: campeonatos, livros, flexões">
+  <div class="input-label">Emoji</div><input class="input-field" id="rc-emoji" placeholder="Ex: 🏆" maxlength="4">
+  <div class="input-label">Período</div>
+  <div style="display:flex;gap:8px;margin-bottom:12px"><input class="input-field" id="rc-start" type="date" style="flex:1;margin:0"><input class="input-field" id="rc-end" type="date" style="flex:1;margin:0"></div>
+  <div style="display:flex;gap:8px;margin-top:8px"><button class="btn btn-gold" style="flex:1;padding:13px" id="rc-save-btn">Salvar</button><button class="btn btn-ghost" style="padding:13px 16px" id="rc-cancel-btn">Cancelar</button></div>
+  <div id="rc-delete-wrap" style="display:none;margin-top:10px"><button class="btn btn-danger" style="width:100%;padding:12px" id="rc-delete-btn">Excluir</button></div>
+</div></div>
+
+<div class="overlay" id="modal-rec-upd"><div class="sheet">
+  <div class="sh-handle"></div><div class="sh-title">Atualizar progresso</div><div class="sh-sub" id="ru-name">Recorde</div>
+  <div class="input-label">Progresso atual</div>
+  <div class="stepper-row"><button class="step-btn" id="ru-minus">−</button><span class="step-val" id="ru-val">0</span><button class="step-btn" id="ru-plus">+</button><span style="font-size:12px;color:var(--text3)" id="ru-unit">unidades</span></div>
+  <div class="input-label">Nota</div><input class="input-field" id="ru-note" placeholder="O que conquistou?">
+  <div style="display:flex;gap:8px"><button class="btn btn-gold" style="flex:1;padding:13px" id="ru-save-btn">Salvar</button><button class="btn btn-ghost" style="padding:13px 16px" id="ru-cancel-btn">Cancelar</button></div>
+</div></div>
+
+<div class="overlay" id="modal-model"><div class="sheet">
+  <div class="sh-handle"></div><div class="sh-title" id="mo-modal-title">Nova Pessoa</div>
+  <div class="input-label">Nome *</div><input class="input-field" id="mo-name" placeholder="Ex: Elon Musk">
+  <div class="input-label">Área / Por que modelar</div><input class="input-field" id="mo-area" placeholder="Ex: Empreendedorismo, Mentalidade...">
+  <div class="input-label">Emoji</div><input class="input-field" id="mo-emoji" placeholder="Ex: 🧠" maxlength="4">
+  <div class="input-label">Cor</div><div class="color-grid" id="mo-color-grid"></div>
+  <div class="input-label">Principais feitos</div><textarea class="textarea-field" id="mo-feats" rows="3" placeholder="Liste os principais feitos..."></textarea>
+  <div class="input-label">O que aprender</div><textarea class="textarea-field" id="mo-learn" rows="2" placeholder="O que quer absorver..."></textarea>
+  <div class="input-label">Como aplicar na sua vida</div><textarea class="textarea-field" id="mo-apply" rows="2" placeholder="Como modelar nos seus desafios..."></textarea>
+  <div class="input-label">Tags (vírgula)</div><input class="input-field" id="mo-tags" placeholder="Ex: risco, visão, disciplina">
+  <div style="display:flex;gap:8px"><button class="btn btn-gold" style="flex:1;padding:13px" id="mo-save-btn">Salvar</button><button class="btn btn-ghost" style="padding:13px 16px" id="mo-cancel-btn">Cancelar</button></div>
+  <div id="mo-delete-wrap" style="display:none;margin-top:10px"><button class="btn btn-danger" style="width:100%;padding:12px" id="mo-delete-btn">Excluir</button></div>
+</div></div>
+
+<div class="overlay" id="modal-excuse"><div class="sheet">
+  <div class="sh-handle"></div><div class="sh-title">Registrar Bloqueio</div>
+  <div class="input-label">Tipo</div><div class="chip-grid" id="excuse-type-grid"></div>
+  <div class="input-label">O que não foi cumprido *</div><input class="input-field" id="ex-title" placeholder="Ex: Não treinei hoje">
+  <div class="input-label">A desculpa / bloqueio</div><textarea class="textarea-field" id="ex-body" rows="2" placeholder="O que aconteceu?"></textarea>
+  <div class="input-label">Reflexão honesta</div><textarea class="textarea-field" id="ex-reflect" rows="2" placeholder="Se fosse prioridade, teria feito?"></textarea>
+  <div class="input-label">Plano para superar</div><textarea class="textarea-field" id="ex-plan" rows="2" placeholder="O que faço diferente agora?"></textarea>
+  <div style="display:flex;gap:8px"><button class="btn btn-gold" style="flex:1;padding:13px" id="ex-save-btn">Registrar</button><button class="btn btn-ghost" style="padding:13px 16px" id="ex-cancel-btn">Cancelar</button></div>
+</div></div>
+
+<div class="overlay" id="modal-grat"><div class="sheet">
+  <div class="sh-handle"></div><div class="sh-title">Gratidão do dia</div><div class="sh-sub" id="gr-modal-date">Hoje</div>
+  <div id="gr-existing" style="margin-bottom:10px"></div>
+  <div class="input-label">Pelo que é grato hoje?</div>
+  <textarea class="textarea-field" id="gr-text" rows="3" placeholder="Ex: Fui grato por acordar com saúde..."></textarea>
+  <div style="display:flex;gap:8px"><button class="btn btn-gold" style="flex:1;padding:13px" id="gr-save-btn">Registrar</button><button class="btn btn-ghost" style="padding:13px 16px" id="gr-cancel-btn">Cancelar</button></div>
+</div></div>
+
+<div class="overlay" id="modal-more"><div class="sheet">
+  <div class="sh-handle"></div><div class="sh-title">Mais</div>
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+    <div style="background:var(--bg3);border:0.5px solid var(--border2);border-radius:var(--r2);padding:14px;cursor:pointer;text-align:center" id="more-models"><div style="font-size:24px;margin-bottom:6px">🧠</div><div style="font-size:13px;font-weight:700;color:var(--text)">Modelagem</div><div style="font-size:10px;color:var(--text3);margin-top:2px">Estudar pessoas</div></div>
+    <div style="background:var(--bg3);border:0.5px solid var(--border2);border-radius:var(--r2);padding:14px;cursor:pointer;text-align:center" id="more-excuses"><div style="font-size:24px;margin-bottom:6px">🚫</div><div style="font-size:13px;font-weight:700;color:var(--text)">Desculpas</div><div style="font-size:10px;color:var(--text3);margin-top:2px">Bloqueios</div></div>
+    <div style="background:var(--bg3);border:0.5px solid var(--border2);border-radius:var(--r2);padding:14px;cursor:pointer;text-align:center" id="more-grat"><div style="font-size:24px;margin-bottom:6px">🙏</div><div style="font-size:13px;font-weight:700;color:var(--text)">Gratidão</div><div style="font-size:10px;color:var(--text3);margin-top:2px">Registro diário</div></div>
+    <div style="background:var(--bg3);border:0.5px solid var(--border2);border-radius:var(--r2);padding:14px;cursor:pointer;text-align:center" id="more-reading"><div style="font-size:24px;margin-bottom:6px">📖</div><div style="font-size:13px;font-weight:700;color:var(--text)">Leitura</div><div style="font-size:10px;color:var(--text3);margin-top:2px">Registrar hoje</div></div>
+  </div>
+</div></div>
+<script>
+(function(){
+'use strict';
+var COLORS=['#f59e0b','#3b82f6','#22c55e','#ef4444','#a855f7','#0d9488','#ec4899','#f97316','#06b6d4','#84cc16','#fff','#6b7280'];
+var MONTHS=['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'];
+var MONTHS_SHORT=['Jan','Fev','Mar','Abr','Mai','Jun','Jul','Ago','Set','Out','Nov','Dez'];
+var WD_SHORT=['D','S','T','Q','Q','S','S'];
+var WEEKDAYS=['Domingo','Segunda','Terça','Quarta','Quinta','Sexta','Sábado'];
+var GOAL_TYPES=['Meta','Tarefa recorrente'];
+var GOAL_FREQS=['Diária','Semanal','Mensal','Única vez'];
+var EXCUSE_TYPES=['Desculpa','Bloqueio mental','Falta de tempo','Medo','Preguiça','Outro'];
+var SK_LEVELS=[
+  {level:1,title:'Aprendiz',icon:'🌱',xp:0},
+  {level:2,title:'Iniciante',icon:'🔰',xp:50},
+  {level:3,title:'Praticante',icon:'⚡',xp:150},
+  {level:4,title:'Dedicado',icon:'🔥',xp:350},
+  {level:5,title:'Comprometido',icon:'💪',xp:700},
+  {level:6,title:'Consistente',icon:'🎯',xp:1200},
+  {level:7,title:'Avançado',icon:'⚔️',xp:2000},
+  {level:8,title:'Expert',icon:'🏆',xp:3200},
+  {level:9,title:'Mestre',icon:'👑',xp:5000},
+  {level:10,title:'Elite',icon:'💎',xp:8000},
+  {level:11,title:'Imparável',icon:'🦁',xp:12000},
+  {level:12,title:'Lenda',icon:'🔱',xp:18000}
+];
+var today=new Date();
+var todayKey=fmtDate(today);
+var currentYear=today.getFullYear();
+var S={books:[],rLogs:{},insights:{},skills:[],subs:{},goals:{},gLogs:{},records:[],rLogs2:{},models:[],excuses:[],gratitude:{}};
+var curBookId=null,curSkillId=null,curSubId=null,curModelId=null;
+var editBkId=null,editSkId=null,editSubId=null,editMoId=null,editRcId=null;
+var bkTime=30,bkFreq=5,bkColor=COLORS[0];
+var skColor=COLORS[1];
+var rcGoal=10;
+var moColor=COLORS[3];
+var goalType='Meta',goalFreq='Diária',goalTarget=10;
+var excuseType='Desculpa';
+var rlBookId=null;
+var updRcId=null;
+var currentSkTab='subs';
+var calSkillId=null;
+
+function fmtDate(d){return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());}
+function pad(n){return String(n).padStart(2,'0');}
+function uid(){return Date.now().toString(36)+Math.random().toString(36).slice(2,6);}
+function el(id){return document.getElementById(id);}
+function fmtDisp(dk){if(!dk)return'';var p=dk.split('-');return parseInt(p[2])+' de '+MONTHS[parseInt(p[1])-1];}
+function emptyState(msg){return'<div style="text-align:center;padding:32px 20px;color:var(--text3);font-size:13px;line-height:1.9;background:var(--bg2);border:0.5px solid var(--border);border-radius:var(--r2)">'+msg+'</div>';}
+
+function save(){try{localStorage.setItem('wpl3',JSON.stringify(S));}catch(e){}}
+function load(){try{var d=localStorage.getItem('wpl3');if(d){var p=JSON.parse(d);S.books=p.books||[];S.rLogs=p.rLogs||{};S.insights=p.insights||{};S.skills=p.skills||[];S.subs=p.subs||{};S.goals=p.goals||{};S.gLogs=p.gLogs||{};S.records=p.records||[];S.rLogs2=p.rLogs2||{};S.models=p.models||[];S.excuses=p.excuses||[];S.gratitude=p.gratitude||{};}}catch(e){}}
+function getById(arr,id){for(var i=0;i<arr.length;i++){if(arr[i].id===id)return arr[i];}return null;}
+
+function getBookProg(b){var lg=S.rLogs[b.id]||[];if(!lg.length)return{cur:0,pct:0};var cur=lg[lg.length-1].page||0;return{cur:cur,pct:b.pages?Math.min(100,Math.round(cur/b.pages*100)):0};}
+function isBookDone(b){var p=getBookProg(b);return p.cur>=b.pages&&b.pages>0;}
+function getTotalTime(bid){var lg=S.rLogs[bid]||[];var t=0;for(var i=0;i<lg.length;i++)t+=lg[i].time||0;return t;}
+
+function getGoalDoneToday(gid){var lg=S.gLogs[gid]||[];for(var i=0;i<lg.length;i++){if(lg[i].date===todayKey)return true;}return false;}
+function getGoalTotalDone(gid){return(S.gLogs[gid]||[]).length;}
+function getGoalDoneOnDate(gid,dk){var lg=S.gLogs[gid]||[];for(var i=0;i<lg.length;i++){if(lg[i].date===dk)return true;}return false;}
+
+function getSkillXP(skid){
+  var subs=S.subs[skid]||[];var xp=0;
+  for(var i=0;i<subs.length;i++){
+    var goals=S.goals[subs[i].id]||[];
+    for(var j=0;j<goals.length;j++){
+      var cnt=getGoalTotalDone(goals[j].id);
+      var xpPer=goals[j].freq==='Única vez'?100:goals[j].freq==='Mensal'?30:goals[j].freq==='Semanal'?15:10;
+      xp+=cnt*xpPer;
+    }
+  }
+  return xp;
+}
+function getSkillLevel(xp){var lv=SK_LEVELS[0];for(var i=0;i<SK_LEVELS.length;i++){if(xp>=SK_LEVELS[i].xp)lv=SK_LEVELS[i];}return lv;}
+function getSkillLvPct(xp){
+  var lv=getSkillLevel(xp);var idx=0;
+  for(var i=0;i<SK_LEVELS.length;i++){if(SK_LEVELS[i].level===lv.level)idx=i;}
+  if(idx>=SK_LEVELS.length-1)return 1;
+  return(xp-lv.xp)/(SK_LEVELS[idx+1].xp-lv.xp);
+}
+function getTotalXP(){
+  var xp=0;
+  for(var i=0;i<S.skills.length;i++)xp+=getSkillXP(S.skills[i].id);
+  xp+=S.books.filter(isBookDone).length*200;
+  xp+=S.records.filter(function(r){return getRecProg(r).done;}).length*500;
+  return xp;
+}
+
+function isGoalActiveToday(goal){
+  if(!goal.startDate)return true;
+  var start=new Date(goal.startDate+'T12:00:00');
+  var now=new Date(today.getFullYear(),today.getMonth(),today.getDate());
+  if(start>now)return false;
+  if(goal.endDate){var end=new Date(goal.endDate+'T12:00:00');if(now>end)return false;}
+  if(goal.freq==='Diária')return true;
+  if(goal.freq==='Semanal')return today.getDay()===start.getDay();
+  if(goal.freq==='Mensal')return today.getDate()===start.getDate();
+  if(goal.freq==='Única vez')return!getGoalDoneToday(goal.id);
+  return true;
+}
+
+function getRecProg(r){var cur=r.current||0;var pct=r.goal?Math.min(100,Math.round(cur/r.goal*100)):0;return{cur:cur,pct:pct,done:cur>=r.goal&&r.goal>0};}
+
+function renderAll(){renderHome();renderBooks();renderSkills();renderRecords();renderModels();renderExcuses();renderGratitude();}
+
+function renderHome(){
+  var hr=today.getHours();
+  el('home-title').textContent=hr<12?'Bom dia.':hr<18?'Boa tarde.':'Boa noite.';
+  el('home-date').textContent=WEEKDAYS[today.getDay()]+', '+today.getDate()+' de '+MONTHS[today.getMonth()];
+  el('h-books').textContent=S.books.filter(isBookDone).length;
+  el('h-recs').textContent=S.records.filter(function(r){return getRecProg(r).done;}).length;
+  el('h-grat').textContent=Object.keys(S.gratitude).reduce(function(a,k){return a+(S.gratitude[k]||[]).length;},0);
+  el('h-xp').textContent=getTotalXP();
+
+  var alerts=[];
+  for(var si=0;si<S.skills.length;si++){
+    var sk=S.skills[si];var subs=S.subs[sk.id]||[];
+    for(var sj=0;sj<subs.length;sj++){
+      var goals=S.goals[subs[sj].id]||[];
+      for(var gk=0;gk<goals.length;gk++){
+        var g=goals[gk];
+        if(isGoalActiveToday(g)&&!getGoalDoneToday(g.id))alerts.push({skill:sk,sub:subs[sj],goal:g});
+      }
+    }
+  }
+  var alertsEl=el('today-alerts');
+  if(alerts.length){
+    var html='';
+    for(var i=0;i<Math.min(3,alerts.length);i++){
+      var a=alerts[i];
+      html+='<div class="alert-card" style="background:'+a.skill.color+'12;border-color:'+a.skill.color+'30"><div style="font-size:13px;font-weight:700;color:'+a.skill.color+'">'+(a.skill.emoji||'⚡')+' '+a.skill.name+' → '+a.sub.name+'</div><div style="font-size:11px;color:'+a.skill.color+';opacity:.7;margin-top:3px">📌 '+a.goal.name+' ('+a.goal.freq+')</div></div>';
+    }
+    if(alerts.length>3)html+='<div style="font-size:11px;color:var(--text3);padding:6px 0 0 4px">+'+(alerts.length-3)+' metas hoje...</div>';
+    alertsEl.innerHTML=html;
+  }else alertsEl.innerHTML='';
+
+  var beaten=S.records.filter(function(r){return getRecProg(r).done;});
+  if(beaten.length){
+    el('beaten-wrap').style.display='block';
+    el('beaten-list').innerHTML=beaten.map(function(r){return'<div class="bb-item"><span style="font-size:14px">'+(r.emoji||'🏆')+'</span><span style="font-size:12px;font-weight:700;color:var(--text);flex:1">'+r.name+'</span><span style="font-size:11px;color:var(--gold)">'+r.current+'/'+r.goal+' '+r.unit+'</span></div>';}).join('');
+  }else el('beaten-wrap').style.display='none';
+
+  var feed=[];
+  for(var i=0;i<S.books.length;i++){
+    var b=S.books[i];var lg=S.rLogs[b.id]||[];
+    for(var j=0;j<lg.length;j++)feed.push({ts:lg[j].ts||0,date:lg[j].date,type:'leitura',tc:'#3b82f6',tb:'rgba(59,130,246,0.15)',title:(b.emoji||'📚')+' '+b.title,body:'Pág. '+lg[j].page+'/'+b.pages+(lg[j].time?' · '+lg[j].time+'min':'')+(lg[j].note?' · "'+lg[j].note+'"':'')+(isBookDone(b)&&j===lg.length-1?' 🎉':'')});
+    var ins=S.insights[b.id]||[];
+    for(var j=0;j<ins.length;j++)feed.push({ts:ins[j].ts||0,date:ins[j].date,type:'insight',tc:'#a855f7',tb:'rgba(168,85,247,0.15)',title:'💡 '+ins[j].title,body:b.title+(ins[j].body?' · '+ins[j].body.substring(0,60):'')});
+  }
+  var gkeys=Object.keys(S.gLogs);
+  for(var i=0;i<gkeys.length;i++){
+    var gid=gkeys[i];var glg=S.gLogs[gid]||[];
+    var goalObj=null,subObj=null,skObj=null;
+    outer: for(var si=0;si<S.skills.length;si++){var sbs=S.subs[S.skills[si].id]||[];for(var sj=0;sj<sbs.length;sj++){var gs=S.goals[sbs[sj].id]||[];for(var gk2=0;gk2<gs.length;gk2++){if(gs[gk2].id===gid){goalObj=gs[gk2];subObj=sbs[sj];skObj=S.skills[si];break outer;}}}}
+    if(!goalObj)continue;
+    var tc2=skObj?skObj.color:'#f59e0b';var tb2=skObj?skObj.color+'22':'rgba(245,158,11,0.15)';
+    for(var j=0;j<glg.length;j++)feed.push({ts:glg[j].ts||0,date:glg[j].date,type:'habilidade',tc:tc2,tb:tb2,title:(skObj?skObj.emoji||'⚡':'')+' '+(skObj?skObj.name:'')+' → '+(subObj?subObj.name:''),body:'✓ '+goalObj.name+' (×'+(j+1)+')'});
+  }
+  for(var i=0;i<S.records.length;i++){
+    var r=S.records[i];var rlg=S.rLogs2[r.id]||[];
+    for(var j=0;j<rlg.length;j++)feed.push({ts:new Date(rlg[j].date+'T12:00').getTime()||0,date:rlg[j].date,type:'recorde',tc:'#f59e0b',tb:'rgba(245,158,11,0.15)',title:(r.emoji||'🏆')+' '+r.name,body:rlg[j].value+'/'+r.goal+' '+r.unit+(rlg[j].note?' · '+rlg[j].note:'')+(rlg[j].value>=r.goal?' 🏆':'')});
+  }
+  for(var i=0;i<S.models.length;i++){var m=S.models[i];feed.push({ts:m.createdAt||0,date:'',type:'modelagem',tc:'#22c55e',tb:'rgba(34,197,94,0.15)',title:(m.emoji||'🧠')+' '+m.name,body:m.area+(m.tags?' · '+m.tags:'')});}
+  for(var i=0;i<S.excuses.length;i++){var ex=S.excuses[i];feed.push({ts:ex.ts||0,date:ex.date,type:'bloqueio',tc:'#ef4444',tb:'rgba(239,68,68,0.15)',title:'🚫 '+ex.title,body:ex.type+(ex.plan?' → '+ex.plan.substring(0,50):'')});}
+  var gkk=Object.keys(S.gratitude);
+  for(var i=0;i<gkk.length;i++){var k=gkk[i];var items=S.gratitude[k]||[];for(var j=0;j<items.length;j++)feed.push({ts:new Date(k+'T12:00').getTime()||0,date:k,type:'gratidão',tc:'#f59e0b',tb:'rgba(245,158,11,0.12)',title:'🙏 Gratidão',body:items[j].substring(0,80)+(items[j].length>80?'...':'')});}
+  feed.sort(function(a,b){return(b.ts||0)-(a.ts||0);});
+  var recent=feed.slice(0,25);
+  if(!recent.length){el('home-feed').innerHTML=emptyState('Nenhuma atividade ainda.<br>Comece adicionando um livro, habilidade ou recorde.');return;}
+  el('home-feed').innerHTML=recent.map(function(f){return'<div class="feed-card"><div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:5px"><div class="feed-tag" style="background:'+f.tb+';color:'+f.tc+'">'+f.type+'</div><div style="font-size:10px;color:var(--text3)">'+(f.date?fmtDisp(f.date):'')+'</div></div><div class="feed-title">'+f.title+'</div>'+(f.body?'<div class="feed-body">'+f.body+'</div>':'')+'</div>';}).join('');
+}
+
+function renderBooks(){
+  el('books-sub').textContent=S.books.length+' livro'+(S.books.length!==1?'s':'');
+  var list=el('books-list');
+  if(!S.books.length){list.innerHTML=emptyState('Nenhum livro ainda.<br>Toque no + para adicionar.');return;}
+  var html='';
+  for(var i=0;i<S.books.length;i++){
+    var b=S.books[i];var p=getBookProg(b);var done=isBookDone(b);var tt=getTotalTime(b.id);
+    html+='<div class="book-card" data-bid="'+b.id+'"><div class="book-top"><div class="book-cover" style="background:'+b.color+'20">'+(b.emoji||'📚')+'</div>';
+    html+='<div style="flex:1;min-width:0"><div style="font-size:14px;font-weight:700;color:var(--text)">'+b.title+'</div><div style="font-size:11px;color:var(--text3);margin-top:2px">'+b.author+'</div>';
+    if(done)html+='<div style="font-size:10px;font-weight:700;color:var(--green);background:rgba(34,197,94,.15);padding:3px 8px;border-radius:20px;display:inline-block;margin-top:5px">✓ Concluído</div>';
+    else html+='<div style="font-size:10px;font-weight:700;color:'+b.color+';background:'+b.color+'20;padding:3px 8px;border-radius:20px;display:inline-block;margin-top:5px">'+p.pct+'% lido</div>';
+    html+='</div></div>';
+    if(!done){html+='<div class="bprog-bg"><div class="bprog-fill" style="width:'+p.pct+'%;background:'+b.color+'"></div></div><div style="display:flex;justify-content:space-between;font-size:10px;color:var(--text3);margin-bottom:8px"><span>Pág. '+p.cur+'/'+b.pages+'</span><span>'+tt+'min</span></div>';}
+    html+='<div style="display:flex;gap:6px"><div class="bstat"><div class="bstat-val">'+b.pages+'</div><div class="bstat-lbl">Páginas</div></div><div class="bstat"><div class="bstat-val">'+p.cur+'</div><div class="bstat-lbl">Atual</div></div><div class="bstat"><div class="bstat-val">'+(S.rLogs[b.id]||[]).length+'</div><div class="bstat-lbl">Sessões</div></div><div class="bstat"><div class="bstat-val">'+(S.insights[b.id]||[]).length+'</div><div class="bstat-lbl">Insights</div></div></div></div>';
+  }
+  list.innerHTML=html;
+  list.querySelectorAll('.book-card').forEach(function(c){c.addEventListener('click',function(){openBookDetail(c.getAttribute('data-bid'));});});
+}
+
+function openBookDetail(bid){
+  curBookId=bid;var b=getById(S.books,bid);if(!b)return;
+  var p=getBookProg(b);var done=isBookDone(b);var tt=getTotalTime(bid);
+  var logs=S.rLogs[bid]||[];var ins=S.insights[bid]||[];
+  var html='<div style="background:'+b.color+'12;border:0.5px solid '+b.color+'25;border-radius:var(--r2);padding:16px;margin-top:14px;margin-bottom:14px">';
+  html+='<div style="display:flex;align-items:center;gap:12px;margin-bottom:12px"><div style="width:52px;height:68px;background:'+b.color+'25;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:26px">'+(b.emoji||'📚')+'</div>';
+  html+='<div><div style="font-size:17px;font-weight:800;color:var(--text)">'+b.title+'</div><div style="font-size:12px;color:var(--text3);margin-top:2px">'+b.author+'</div>';
+  if(done)html+='<div style="margin-top:6px;display:inline-block;font-size:11px;font-weight:700;color:var(--green);background:rgba(34,197,94,.15);padding:3px 10px;border-radius:20px">✓ CONCLUÍDO</div>';
+  else html+='<div style="margin-top:4px;font-size:12px;color:var(--text3)">'+p.pct+'% · Pág. '+p.cur+'/'+b.pages+'</div>';
+  html+='</div></div>';
+  if(!done)html+='<div style="background:var(--bg3);border-radius:3px;height:6px;overflow:hidden;margin-bottom:10px"><div style="width:'+p.pct+'%;height:100%;background:'+b.color+';border-radius:3px"></div></div>';
+  html+='<div style="display:flex;gap:6px"><div class="bstat"><div class="bstat-val">'+tt+'</div><div class="bstat-lbl">Min lidos</div></div><div class="bstat"><div class="bstat-val">'+logs.length+'</div><div class="bstat-lbl">Sessões</div></div><div class="bstat"><div class="bstat-val">'+ins.length+'</div><div class="bstat-lbl">Insights</div></div></div>';
+  if(b.startDate)html+='<div style="font-size:10px;color:var(--text3);margin-top:8px">'+fmtDisp(b.startDate)+' → '+fmtDisp(b.endDate)+'</div>';
+  html+='</div>';
+  if(!done)html+='<button class="btn btn-gold" style="width:100%;padding:12px;margin-bottom:14px" id="bk-log-btn-d">+ Registrar leitura hoje</button>';
+  if(ins.length){
+    html+='<div class="sec-title" style="margin-bottom:8px">Insights ('+ins.length+')</div>';
+    for(var i=0;i<ins.length;i++){var ic=ins[i];html+='<div class="insight-card"><div class="ic-num">Insight '+(i+1)+'</div><div style="font-size:13px;font-weight:700;color:var(--text);margin-bottom:4px">'+ic.title+'</div>'+(ic.body?'<div style="font-size:12px;color:var(--text2);line-height:1.5">'+ic.body+'</div>':'')+(ic.apply?'<div class="ic-apply">🎯 '+ic.apply+'</div>':'')+'</div>';}
+    html+='<div style="height:14px"></div>';
+  }
+  if(logs.length){
+    html+='<div class="sec-title" style="margin-bottom:8px">Histórico</div>';
+    var sl=logs.slice().reverse();
+    for(var i=0;i<sl.length;i++){var lg=sl[i];html+='<div style="display:flex;align-items:center;justify-content:space-between;padding:9px 0;border-bottom:0.5px solid var(--border)"><div><div style="font-size:12px;font-weight:600;color:var(--text2)">'+fmtDisp(lg.date)+'</div>'+(lg.note?'<div style="font-size:11px;color:var(--text3)">'+lg.note+'</div>':'')+'</div><div style="text-align:right"><div style="font-size:14px;font-weight:800;color:var(--text)">Pág.'+lg.page+'</div>'+(lg.time?'<div style="font-size:10px;color:var(--text3)">'+lg.time+'min</div>':'')+'</div></div>';}
+  }
+  el('book-detail-content').innerHTML=html;
+  if(el('bk-log-btn-d'))el('bk-log-btn-d').addEventListener('click',function(){openReadingLog(bid);});
+  goTo('book-detail');
+}
+
+function renderSkills(){
+  var list=el('skills-list');
+  el('skills-sub').textContent=S.skills.length+' habilidade'+(S.skills.length!==1?'s':'');
+  if(!S.skills.length){list.innerHTML=emptyState('Nenhuma habilidade ainda.<br>Toque no + para criar.');return;}
+  var html='';
+  for(var i=0;i<S.skills.length;i++){
+    var sk=S.skills[i];var xp=getSkillXP(sk.id);var lv=getSkillLevel(xp);var lvPct=Math.round(getSkillLvPct(xp)*100);
+    var subs=S.subs[sk.id]||[];var todayGoals=0,todayDone=0;
+    for(var j=0;j<subs.length;j++){var gs=S.goals[subs[j].id]||[];for(var k=0;k<gs.length;k++){if(isGoalActiveToday(gs[k])){todayGoals++;if(getGoalDoneToday(gs[k].id))todayDone++;}}}
+    html+='<div class="skill-card" data-skid="'+sk.id+'"><div style="display:flex;align-items:center;gap:10px;margin-bottom:8px"><div class="skill-icon" style="background:'+sk.color+'20">'+(sk.emoji||'⚡')+'</div><div style="flex:1"><div style="font-size:14px;font-weight:700;color:var(--text)">'+sk.name+'</div>'+(sk.desc?'<div style="font-size:11px;color:var(--text3)">'+sk.desc+'</div>':'')+'</div><div style="text-align:right"><div class="level-badge" style="background:'+sk.color+'20;color:'+sk.color+'">'+lv.icon+' '+lv.title+'</div><div style="font-size:10px;color:var(--text3);margin-top:3px">'+xp+' XP</div></div></div>';
+    html+='<div class="skill-bar-bg"><div class="skill-bar-fill" style="width:'+lvPct+'%;background:'+sk.color+'"></div></div>';
+    html+='<div style="display:flex;justify-content:space-between;font-size:10px;color:var(--text3)"><span>'+todayDone+'/'+todayGoals+' metas hoje</span><span>Nível '+lv.level+'/12 · '+lvPct+'%</span></div></div>';
+  }
+  list.innerHTML=html;
+  list.querySelectorAll('.skill-card').forEach(function(c){c.addEventListener('click',function(){openSkillDetail(c.getAttribute('data-skid'));});});
+}
+
+function openSkillDetail(skid){
+  curSkillId=skid;var sk=getById(S.skills,skid);if(!sk)return;
+  el('sk-edit-btn-top').onclick=function(){openEditSkill(skid);};
+  el('sk-add-sub-btn').onclick=function(){openAddSubcard(skid);};
+  document.querySelectorAll('.sk-tab').forEach(function(t){
+    var isOn=t.getAttribute('data-tab')===currentSkTab;
+    t.style.background=isOn?sk.color:'transparent';t.style.color=isOn?'#000':'var(--text3)';
+  });
+  renderSkillTab(currentSkTab);
+  goTo('skill-detail');
+}
+
+function renderSkillTab(tab){
+  currentSkTab=tab;var sk=getById(S.skills,curSkillId);if(!sk)return;
+  document.querySelectorAll('.sk-tab').forEach(function(t){var on=t.getAttribute('data-tab')===tab;t.style.background=on?sk.color:'transparent';t.style.color=on?'#000':'var(--text3)';});
+  el('sk-panel-subs').style.display=tab==='subs'?'block':'none';
+  el('sk-panel-cal').style.display=tab==='cal'?'block':'none';
+  el('sk-panel-insights').style.display=tab==='insights'?'block':'none';
+  if(tab==='subs')renderSkSubsPanel(sk);
+  else if(tab==='cal')renderSkCalPanel(sk);
+  else renderSkInsightsPanel(sk);
+}
+
+function renderSkSubsPanel(sk){
+  var xp=getSkillXP(sk.id);var lv=getSkillLevel(xp);var lvPct=getSkillLvPct(xp);
+  var subs=S.subs[sk.id]||[];
+  var html='<div style="background:'+sk.color+'12;border:0.5px solid '+sk.color+'25;border-radius:var(--r2);padding:16px;margin-bottom:14px">';
+  html+='<div style="display:flex;align-items:center;gap:14px">';
+  html+='<div style="position:relative;width:70px;height:70px;flex-shrink:0"><svg width="70" height="70" viewBox="0 0 70 70"><circle cx="35" cy="35" r="30" fill="none" stroke="'+sk.color+'22" stroke-width="5"/><circle cx="35" cy="35" r="30" fill="none" stroke="'+sk.color+'" stroke-width="5" stroke-linecap="round" stroke-dasharray="188.5" stroke-dashoffset="'+(188.5-(188.5*lvPct))+'" style="transform:rotate(-90deg);transform-origin:center"/></svg><div style="position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center"><div style="font-size:18px">'+lv.icon+'</div><div style="font-size:10px;font-weight:800;color:var(--text)">'+lv.level+'</div></div></div>';
+  html+='<div><div style="font-size:18px;font-weight:800;color:var(--text)">'+sk.name+'</div><div style="font-size:13px;color:'+sk.color+';font-weight:700">'+lv.title+'</div><div style="font-size:11px;color:var(--text3);margin-top:4px">'+xp+' XP';
+  if(lv.level<SK_LEVELS.length){var nextLv=SK_LEVELS[lv.level];html+=' · '+(nextLv.xp-xp)+' para nível '+(lv.level+1);}
+  html+='</div></div></div></div>';
+  html+='<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px"><div class="sec-title" style="margin:0">Temas ('+subs.length+')</div><button class="btn btn-ghost" style="font-size:11px;padding:6px 12px" id="sk-add-sub-in">+ Novo tema</button></div>';
+  if(!subs.length){html+=emptyState('Nenhum tema ainda.<br>Toque em <strong>+ Novo tema</strong>.');}
+  else{
+    for(var i=0;i<subs.length;i++){
+      var sub=subs[i];var goals=S.goals[sub.id]||[];
+      var todayGs=goals.filter(function(g){return isGoalActiveToday(g);});
+      var todayDone=todayGs.filter(function(g){return getGoalDoneToday(g.id);});
+      var totalDone=goals.reduce(function(a,g){return a+getGoalTotalDone(g.id);},0);
+      html+='<div class="subcard" style="margin-bottom:8px"><div class="sub-header"><div class="sub-name">'+sub.name+'</div><div style="display:flex;align-items:center;gap:8px"><div style="font-size:10px;color:var(--text3)">'+todayDone.length+'/'+todayGs.length+'</div><div class="sub-act" data-add-goal="'+sub.id+'">+</div><div class="sub-act" data-edit-sub="'+sub.id+'">✎</div></div></div>';
+      if(sub.desc)html+='<div style="font-size:11px;color:var(--text3);margin-bottom:6px">'+sub.desc+'</div>';
+      if(!goals.length){html+='<div style="font-size:11px;color:var(--text3)">Nenhuma meta. Toque em + para adicionar.</div>';}
+      else{
+        for(var j=0;j<goals.length;j++){
+          var g=goals[j];var gdone=getGoalDoneToday(g.id);var gcnt=getGoalTotalDone(g.id);
+          var xpPer=g.freq==='Única vez'?100:g.freq==='Mensal'?30:g.freq==='Semanal'?15:10;
+          var goalPct=g.target?Math.min(100,Math.round(gcnt/g.target*100)):0;
+          html+='<div class="goal-item"><div style="position:relative;width:24px;height:24px;flex-shrink:0;cursor:pointer" data-gid="'+g.id+'" data-gc="'+sk.color+'"><svg width="24" height="24" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="none" stroke="'+sk.color+'25" stroke-width="2.5"/><circle cx="12" cy="12" r="9" fill="none" stroke="'+sk.color+'" stroke-width="2.5" stroke-linecap="round" stroke-dasharray="56.5" stroke-dashoffset="'+(56.5-(56.5*goalPct/100))+'" style="transform:rotate(-90deg);transform-origin:center"/></svg><div style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center">'+(gdone?'<svg width="10" height="10" viewBox="0 0 10 10" fill="none"><path d="M1.5 5l2.5 2.5 4.5-4" stroke="'+sk.color+'" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>':'')+'</div></div>';
+          html+='<div class="goal-info"><div class="goal-name'+(gdone?' done':'')+'">'+g.name+'</div><div class="goal-prog">'+gcnt+'/'+g.target+' · +'+xpPer+' XP cada</div></div>';
+          html+='<div style="display:flex;align-items:center;gap:4px"><div class="goal-freq">'+g.freq+'</div>'+((!isGoalActiveToday(g))?'<div style="font-size:9px;color:var(--text3)">inativo</div>':'')+'</div></div>';
+        }
+        html+='<div style="font-size:10px;color:var(--text3);margin-top:5px;text-align:right">'+totalDone+' conclusões totais</div>';
+      }
+      html+='</div>';
+    }
+  }
+  el('sk-panel-subs').innerHTML=html;
+  if(el('sk-add-sub-in'))el('sk-add-sub-in').addEventListener('click',function(){openAddSubcard(curSkillId);});
+  el('sk-panel-subs').querySelectorAll('[data-add-goal]').forEach(function(btn){btn.addEventListener('click',function(e){e.stopPropagation();openAddGoal(btn.getAttribute('data-add-goal'));});});
+  el('sk-panel-subs').querySelectorAll('[data-edit-sub]').forEach(function(btn){btn.addEventListener('click',function(e){e.stopPropagation();openEditSubcard(curSkillId,btn.getAttribute('data-edit-sub'));});});
+  el('sk-panel-subs').querySelectorAll('[data-gid]').forEach(function(ring){ring.addEventListener('click',function(e){e.stopPropagation();toggleGoal(ring.getAttribute('data-gid'),ring.getAttribute('data-gc'));});});
+}
+
+function renderSkCalPanel(sk){
+  var subs=S.subs[sk.id]||[];
+  if(!calSkillId&&subs.length)calSkillId=subs[0].id;
+  var html='<div class="cal-sel">';
+  for(var i=0;i<subs.length;i++){var sel=subs[i].id===calSkillId;html+='<div class="cal-sel-item'+(sel?' on':'')+'" style="'+(sel?'background:'+sk.color+';color:#000':'')+'" data-cal-sub="'+subs[i].id+'">'+subs[i].name+'</div>';}
+  html+='</div>';
+  if(subs.length){
+    var sub=null;for(var i=0;i<subs.length;i++){if(subs[i].id===calSkillId){sub=subs[i];break;}}
+    var goals=sub?S.goals[sub.id]||[]:[];
+    var doneDates={};
+    for(var gi=0;gi<goals.length;gi++){var glg=S.gLogs[goals[gi].id]||[];for(var li=0;li<glg.length;li++)doneDates[glg[li].date]=(doneDates[glg[li].date]||0)+1;}
+    var now=new Date(today.getFullYear(),today.getMonth(),today.getDate());
+    html+='<div class="months-wrap">';
+    for(var m=0;m<12;m++){
+      var first=new Date(currentYear,m,1).getDay();var dim=new Date(currentYear,m+1,0).getDate();
+      html+='<div class="month-block"><div class="month-name">'+MONTHS[m]+'</div><div class="wd-row">';
+      for(var w=0;w<7;w++)html+='<div class="wd-lbl">'+WD_SHORT[w]+'</div>';
+      html+='</div><div class="day-grid">';
+      for(var e=0;e<first;e++)html+='<div class="dc empty"></div>';
+      for(var d=1;d<=dim;d++){
+        var k=currentYear+'-'+pad(m+1)+'-'+pad(d);var dt=new Date(currentYear,m,d);
+        var isToday=k===todayKey;var isFuture=dt>now&&!isToday;var cnt=doneDates[k]||0;
+        var cls='dc '+(isFuture?'future':cnt>0?'done':'none');if(isToday)cls+=' today';
+        var alpha=cnt>0?Math.min(255,cnt*80+80).toString(16).padStart(2,'0'):'';
+        var bg=cnt>0?' style="background:'+sk.color+(alpha||'cc')+'"':'';
+        html+='<div class="'+cls+'"'+bg+'>'+d+'</div>';
+      }
+      html+='</div></div>';
+    }
+    html+='</div>';
+  }else{html+='<div style="padding:20px 16px">'+emptyState('Adicione temas e metas para ver o calendário.')+'</div>';}
+  el('sk-panel-cal').innerHTML=html;
+  el('sk-panel-cal').querySelectorAll('[data-cal-sub]').forEach(function(c){c.addEventListener('click',function(){calSkillId=c.getAttribute('data-cal-sub');renderSkCalPanel(sk);});});
+}
+
+function renderSkInsightsPanel(sk){
+  var xp=getSkillXP(sk.id);var lv=getSkillLevel(xp);
+  var subs=S.subs[sk.id]||[];var allGoals=[];
+  for(var i=0;i<subs.length;i++){var gs=S.goals[subs[i].id]||[];for(var j=0;j<gs.length;j++)allGoals.push({goal:gs[j],sub:subs[i]});}
+  var totalDone=0;for(var i=0;i<allGoals.length;i++)totalDone+=getGoalTotalDone(allGoals[i].goal.id);
+  var bestGoal=null,bestCount=0;
+  for(var i=0;i<allGoals.length;i++){var c=getGoalTotalDone(allGoals[i].goal.id);if(c>bestCount){bestCount=c;bestGoal=allGoals[i];}}
+  var streak=0;var d=new Date(today);
+  for(var iter=0;iter<365;iter++){var k=fmtDate(d);var hasAny=false;for(var i=0;i<allGoals.length;i++){if(getGoalDoneOnDate(allGoals[i].goal.id,k)){hasAny=true;break;}}if(!hasAny)break;streak++;d.setDate(d.getDate()-1);}
+  var last30=0;for(var i=0;i<30;i++){var dt=new Date(today);dt.setDate(today.getDate()-i);var k=fmtDate(dt);var found=false;for(var j=0;j<allGoals.length;j++){if(getGoalDoneOnDate(allGoals[j].goal.id,k)){found=true;break;}}if(found)last30++;}
+  var cons30=Math.round(last30/30*100);
+  var monthCounts=[];for(var m=0;m<12;m++){var cnt=0;var dim=new Date(currentYear,m+1,0).getDate();for(var d2=1;d2<=dim;d2++){var k=currentYear+'-'+pad(m+1)+'-'+pad(d2);for(var gi=0;gi<allGoals.length;gi++){if(getGoalDoneOnDate(allGoals[gi].goal.id,k)){cnt++;break;}}}monthCounts.push(cnt);}
+  var maxM=Math.max.apply(null,monthCounts.concat([1]));
+  var html='<div style="background:'+sk.color+'12;border:0.5px solid '+sk.color+'25;border-radius:var(--r2);padding:16px;margin-bottom:12px">';
+  html+='<div style="font-size:11px;color:var(--text3);text-transform:uppercase;letter-spacing:.5px">'+sk.emoji+' '+sk.name+'</div>';
+  html+='<div style="font-size:42px;font-weight:800;color:var(--text);letter-spacing:-2px;margin:4px 0 2px">'+totalDone+'</div>';
+  html+='<div style="font-size:12px;color:var(--text3)">conclusões totais de metas</div>';
+  html+='<div style="display:flex;gap:10px;margin-top:12px">';
+  html+='<div style="flex:1;background:rgba(255,255,255,.05);border-radius:var(--r3);padding:10px"><div style="font-size:18px;font-weight:800;color:'+sk.color+'">'+streak+'</div><div style="font-size:9px;color:var(--text3);text-transform:uppercase;margin-top:2px">🔥 Dias seguidos</div></div>';
+  html+='<div style="flex:1;background:rgba(255,255,255,.05);border-radius:var(--r3);padding:10px"><div style="font-size:18px;font-weight:800;color:'+sk.color+'">'+cons30+'%</div><div style="font-size:9px;color:var(--text3);text-transform:uppercase;margin-top:2px">📊 Últimos 30d</div></div>';
+  html+='<div style="flex:1;background:rgba(255,255,255,.05);border-radius:var(--r3);padding:10px"><div style="font-size:18px;font-weight:800;color:'+sk.color+'">'+xp+'</div><div style="font-size:9px;color:var(--text3);text-transform:uppercase;margin-top:2px">⚡ XP total</div></div>';
+  html+='</div></div>';
+  var insCards=[];
+  if(streak>0){var msg=streak===1?'Você completou pelo menos uma meta. Mantenha!':streak<7?streak+' dias seguidos. Chegue a 7.':streak<21?'Semana completa! 21 dias criam automatismo.':streak<66?'Imparável! 66 dias vira automático.':'Habilidade consolidada. Você é máquina.';insCards.push({icon:'🔥',title:'Dias sem parar',val:streak+' dia'+(streak!==1?'s':''),sub:msg});}
+  if(bestGoal){var xpPer2=bestGoal.goal.freq==='Única vez'?100:bestGoal.goal.freq==='Mensal'?30:bestGoal.goal.freq==='Semanal'?15:10;insCards.push({icon:'🎯',title:'Meta mais executada',val:bestGoal.sub.name+' → '+bestGoal.goal.name,sub:bestGoal.goal.name+' concluída '+bestCount+'× · +'+( bestCount*xpPer2)+' XP gerados'});}
+  if(lv.level<SK_LEVELS.length){var nextLv=SK_LEVELS[lv.level];insCards.push({icon:'📈',title:'Próximo nível',val:nextLv.icon+' '+nextLv.title+' (Nível '+(lv.level+1)+')',sub:(nextLv.xp-xp)+' XP faltam. Conclua metas diárias para avançar.'});}
+  if(cons30>=70)insCards.push({icon:'💎',title:'Consistência',val:cons30+'%',sub:'Nos últimos 30 dias você foi consistente em '+cons30+'% dos dias. Nível elite.'});
+  else insCards.push({icon:cons30>=40?'📊':'⚠️',title:'Consistência',val:cons30+'%',sub:cons30>=40?'Ativo em '+last30+'/30 dias. Há espaço para mais.':'Apenas '+last30+'/30 dias ativos. Esta habilidade precisa de mais atenção.',muted:cons30<40});
+  for(var i=0;i<insCards.length;i++){var ic=insCards[i];html+='<div class="sk-insight-card"><div style="font-size:18px;margin-bottom:4px">'+ic.icon+'</div><div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;color:var(--text3);margin-bottom:4px">'+ic.title+'</div><div style="font-size:20px;font-weight:800;color:var(--text);letter-spacing:-.4px">'+ic.val+'</div><div style="font-size:12px;color:'+(ic.muted?'var(--text3)':'var(--text2)')+';margin-top:3px;line-height:1.5;'+(ic.muted?'font-style:italic':'')+'">'+ic.sub+'</div></div>';}
+  html+='<div style="background:var(--bg2);border:0.5px solid var(--border);border-radius:var(--r2);padding:14px;margin-top:4px"><div class="sec-title" style="margin-bottom:10px">Atividade mensal</div><div style="display:flex;align-items:flex-end;gap:3px;height:56px">';
+  for(var m=0;m<12;m++){var h2=monthCounts[m]>0?Math.max(4,Math.round(monthCounts[m]/maxM*50)):4;html+='<div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:2px"><div style="font-size:7px;font-weight:700;color:var(--text3)">'+(monthCounts[m]||'')+'</div><div style="width:100%;border-radius:3px 3px 0 0;height:'+h2+'px;background:'+(m===today.getMonth()?sk.color:sk.color+'66')+'"></div></div>';}
+  html+='</div><div style="display:flex;gap:3px;margin-top:4px">';for(var m=0;m<12;m++)html+='<div style="flex:1;text-align:center;font-size:7px;color:var(--text3)">'+MONTHS_SHORT[m]+'</div>';html+='</div></div>';
+  el('sk-panel-insights').innerHTML=html;
+}
+
+function toggleGoal(gid,color){
+  if(!S.gLogs[gid])S.gLogs[gid]=[];
+  var idx=-1;for(var i=0;i<S.gLogs[gid].length;i++){if(S.gLogs[gid][i].date===todayKey){idx=i;break;}}
+  var sk=getById(S.skills,curSkillId);
+  var prevXP=getSkillXP(curSkillId);
+  if(idx>=0){S.gLogs[gid].splice(idx,1);showToast('Desmarcado');}
+  else{S.gLogs[gid].push({date:todayKey,ts:Date.now()});var newXP=getSkillXP(curSkillId);var prevLv=getSkillLevel(prevXP);var newLv=getSkillLevel(newXP);if(newLv.level>prevLv.level)showLevelUp(newLv,sk);else showToast('✅ Meta concluída! +XP');}
+  save();renderAll();
+  if(document.getElementById('s-skill-detail').classList.contains('active'))renderSkillTab(currentSkTab);
+}
+
+function showLevelUp(lv,sk){
+  el('lut-icon').textContent=sk?sk.emoji||'⚡':'⚡';
+  el('lut-title').textContent=lv.icon+' '+lv.title+' — Nível '+lv.level+'!';
+  el('lut-sub').textContent=(sk?sk.name+' · ':'')+lv.xp+' XP alcançados';
+  el('lut').classList.add('show');setTimeout(function(){el('lut').classList.remove('show');},3500);
+}
+
+function renderRecords(){
+  var active=S.records.filter(function(r){return!getRecProg(r).done;});
+  var done=S.records.filter(function(r){return getRecProg(r).done;});
+  el('records-sub').textContent=done.length+' batido'+(done.length!==1?'s':'')+' de '+S.records.length;
+  var list=el('records-list');
+  if(!S.records.length){list.innerHTML=emptyState('Nenhum recorde definido.<br>Toque no + para criar.');return;}
+  var html='';
+  if(active.length){html+='<div class="sec-title">Em andamento</div>';for(var i=0;i<active.length;i++)html+=recCard(active[i]);}
+  if(done.length){html+='<div class="sec-title" style="margin-top:14px">🏆 Batidos</div>';for(var i=0;i<done.length;i++)html+=recCard(done[i]);}
+  list.innerHTML=html;
+  list.querySelectorAll('.record-card').forEach(function(c){c.addEventListener('click',function(){openRecordUpdate(c.getAttribute('data-rid'));});});
+}
+function recCard(r){
+  var rp=getRecProg(r);var color=rp.done?'#22c55e':'#f59e0b';var bg=rp.done?'rgba(34,197,94,.15)':'rgba(245,158,11,.15)';
+  return'<div class="record-card" data-rid="'+r.id+'"><div style="display:flex;align-items:flex-start;gap:10px;margin-bottom:10px"><div style="font-size:24px;flex-shrink:0">'+(r.emoji||'🏆')+'</div><div style="flex:1"><div style="font-size:14px;font-weight:700;color:var(--text)">'+r.name+'</div>'+(r.desc?'<div style="font-size:11px;color:var(--text3);margin-top:2px">'+r.desc+'</div>':'')+(r.startDate?'<div style="font-size:10px;color:var(--text3);margin-top:2px">'+fmtDisp(r.startDate)+' → '+fmtDisp(r.endDate)+'</div>':'')+'<div style="font-size:10px;font-weight:800;padding:3px 8px;border-radius:20px;background:'+bg+';color:'+color+';display:inline-block;margin-top:4px">'+(rp.done?'RECORDE BATIDO ✓':rp.pct+'%')+'</div></div></div><div class="rprog-bg"><div class="rprog-fill" style="width:'+rp.pct+'%;background:'+color+'"></div></div><div style="display:flex;gap:6px"><div class="rstat"><div class="rstat-val">'+rp.cur+'</div><div class="rstat-lbl">Atual</div></div><div class="rstat"><div class="rstat-val">'+r.goal+'</div><div class="rstat-lbl">Meta</div></div><div class="rstat"><div class="rstat-val">'+(r.goal-rp.cur)+'</div><div class="rstat-lbl">Faltam</div></div></div></div>';
+}
+
+function renderModels(){
+  var list=el('models-list');
+  if(!S.models.length){list.innerHTML=emptyState('Nenhuma pessoa adicionada.<br>Toque no + para modelar.');return;}
+  var html='';
+  for(var i=0;i<S.models.length;i++){
+    var m=S.models[i];var tags=m.tags?m.tags.split(',').map(function(t){return t.trim();}).filter(Boolean):[];
+    html+='<div class="model-card" data-mid="'+m.id+'"><div style="display:flex;align-items:center;gap:12px;margin-bottom:10px"><div class="model-avatar" style="background:'+m.color+'20">'+(m.emoji||'🧠')+'</div><div style="flex:1"><div style="font-size:14px;font-weight:700;color:var(--text)">'+m.name+'</div><div style="font-size:11px;color:var(--text3);margin-top:2px">'+m.area+'</div></div></div>';
+    if(tags.length){html+='<div>';for(var j=0;j<tags.length;j++)html+='<span class="model-tag">'+tags[j]+'</span>';html+='</div>';}
+    html+='</div>';
+  }
+  list.innerHTML=html;
+  list.querySelectorAll('.model-card').forEach(function(c){c.addEventListener('click',function(){openModelDetail(c.getAttribute('data-mid'));});});
+}
+
+function openModelDetail(mid){
+  curModelId=mid;var m=getById(S.models,mid);if(!m)return;
+  var tags=m.tags?m.tags.split(',').map(function(t){return t.trim();}).filter(Boolean):[];
+  var html='<div style="background:'+m.color+'12;border:0.5px solid '+m.color+'25;border-radius:var(--r2);padding:16px;margin-top:14px;margin-bottom:16px"><div style="display:flex;align-items:center;gap:12px;margin-bottom:12px"><div class="model-avatar" style="background:'+m.color+'20;width:56px;height:56px;font-size:26px">'+(m.emoji||'🧠')+'</div><div><div style="font-size:19px;font-weight:800;color:var(--text)">'+m.name+'</div><div style="font-size:12px;color:var(--text3);margin-top:2px">'+m.area+'</div></div></div>';
+  if(tags.length){html+='<div style="margin-bottom:10px">';for(var i=0;i<tags.length;i++)html+='<span class="model-tag" style="background:'+m.color+'20;color:'+m.color+'">'+tags[i]+'</span>';html+='</div>';}
+  html+='</div>';
+  function sec(lbl,cnt,gold){return'<div class="sec-title" style="margin-bottom:8px">'+lbl+'</div><div style="background:var(--bg2);border:0.5px solid '+(gold?'rgba(245,158,11,.2)':m.color+'20')+';border-radius:var(--r2);padding:14px;font-size:13px;color:'+(gold?'var(--gold)':'var(--text2)')+';line-height:1.7;margin-bottom:14px">'+cnt.replace(/\n/g,'<br>')+'</div>';}
+  if(m.feats)html+=sec('Principais feitos',m.feats,false);
+  if(m.learn)html+=sec('O que aprender',m.learn,false);
+  if(m.apply)html+=sec('🎯 Como aplicar na minha vida',m.apply,true);
+  el('model-detail-content').innerHTML=html;
+  el('mo-edit-btn-top').onclick=function(){openEditModel(mid);};
+  goTo('model-detail');
+}
+
+function renderExcuses(){
+  var list=el('excuses-list');
+  el('excuses-sub').textContent=S.excuses.length+' registro'+(S.excuses.length!==1?'s':'');
+  if(!S.excuses.length){list.innerHTML=emptyState('Nenhum bloqueio registrado.<br>Quando não cumprir, registre aqui.');return;}
+  var html='';var sorted=S.excuses.slice().reverse();
+  for(var i=0;i<sorted.length;i++){
+    var ex=sorted[i];
+    html+='<div class="excuse-card"><div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px"><div class="excuse-type">'+ex.type+'</div><div style="font-size:10px;color:var(--text3)">'+fmtDisp(ex.date)+'</div></div>';
+    html+='<div style="font-size:13px;font-weight:700;color:var(--text);margin-bottom:4px">'+ex.title+'</div>';
+    if(ex.body)html+='<div style="font-size:12px;color:var(--text2);line-height:1.5">'+ex.body+'</div>';
+    if(ex.reflect)html+='<div style="margin-top:8px;padding:8px;background:var(--bg3);border-radius:var(--r3);font-size:11px;color:var(--text3)">💭 '+ex.reflect+'</div>';
+    if(ex.plan)html+='<div style="margin-top:6px;padding:8px;background:rgba(34,197,94,.1);border-radius:var(--r3);font-size:11px;color:var(--green)">→ '+ex.plan+'</div>';
+    html+='</div>';
+  }
+  list.innerHTML=html;
+}
+
+function renderGratitude(){
+  var list=el('grat-list');
+  var total=Object.keys(S.gratitude).reduce(function(a,k){return a+(S.gratitude[k]||[]).length;},0);
+  el('grat-sub').textContent=total+' gratidões';
+  var keys=Object.keys(S.gratitude).sort().reverse();
+  if(!keys.length){list.innerHTML=emptyState('Nenhuma gratidão ainda.<br>Registre todo dia pelo que é grato.');return;}
+  var html='';
+  for(var i=0;i<keys.length;i++){
+    var k=keys[i];var items=S.gratitude[k]||[];if(!items.length)continue;
+    html+='<div class="grat-card"><div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px"><div style="font-size:11px;color:var(--text3)">'+fmtDisp(k)+'</div><div style="font-size:10px;font-weight:700;color:var(--gold);background:var(--gold2);padding:2px 8px;border-radius:20px">'+items.length+'</div></div>';
+    for(var j=0;j<items.length;j++)html+='<div style="display:flex;align-items:flex-start;gap:7px;padding:5px 0;border-bottom:0.5px solid var(--border)"><div class="grat-dot"></div><div style="font-size:13px;color:var(--text2);line-height:1.5">'+items[j]+'</div></div>';
+    html+='</div>';
+  }
+  list.innerHTML=html;
+}
+
+function openModal(id){el(id).classList.add('open');}
+function closeModal(id){el(id).classList.remove('open');}
+function buildColorGrid(cid,selected,setter){
+  var h='';for(var i=0;i<COLORS.length;i++)h+='<div class="color-btn'+(COLORS[i]===selected?' sel':'')+'" data-c="'+COLORS[i]+'" style="background:'+COLORS[i]+'"></div>';
+  el(cid).innerHTML=h;
+  el(cid).querySelectorAll('.color-btn').forEach(function(btn){btn.addEventListener('click',function(){setter(btn.getAttribute('data-c'));el(cid).querySelectorAll('.color-btn').forEach(function(b){b.classList.toggle('sel',b.getAttribute('data-c')===btn.getAttribute('data-c'));});});});
+}
+function buildChipGrid(cid,opts,sel,setter){
+  var h='';for(var i=0;i<opts.length;i++)h+='<div class="chip-opt'+(opts[i]===sel?' sel':'')+'" data-v="'+opts[i]+'">'+opts[i]+'</div>';
+  el(cid).innerHTML=h;
+  el(cid).querySelectorAll('.chip-opt').forEach(function(btn){btn.addEventListener('click',function(){setter(btn.getAttribute('data-v'));buildChipGrid(cid,opts,btn.getAttribute('data-v'),setter);});});
+}
+
+function openAddBook(){editBkId=null;bkTime=30;bkFreq=5;bkColor=COLORS[0];el('bk-modal-title').textContent='Novo Livro';el('bk-delete-wrap').style.display='none';['bk-title','bk-author','bk-pages','bk-emoji','bk-start','bk-end'].forEach(function(id){el(id).value='';});el('bk-time-val').textContent=bkTime;el('bk-freq-val').textContent=bkFreq;buildColorGrid('bk-color-grid',bkColor,function(c){bkColor=c;});openModal('modal-book');}
+function openEditBook(bid){var b=getById(S.books,bid);if(!b)return;editBkId=bid;bkTime=b.dailyTime||30;bkFreq=b.freq||5;bkColor=b.color||COLORS[0];el('bk-modal-title').textContent='Editar Livro';el('bk-delete-wrap').style.display='block';el('bk-title').value=b.title;el('bk-author').value=b.author||'';el('bk-pages').value=b.pages;el('bk-emoji').value=b.emoji||'';el('bk-start').value=b.startDate||'';el('bk-end').value=b.endDate||'';el('bk-time-val').textContent=bkTime;el('bk-freq-val').textContent=bkFreq;buildColorGrid('bk-color-grid',bkColor,function(c){bkColor=c;});openModal('modal-book');}
+function saveBook(){var title=el('bk-title').value.trim();var pages=parseInt(el('bk-pages').value);if(!title){showToast('Digite o título');return;}if(!pages||pages<1){showToast('Informe as páginas');return;}var data={title:title,author:el('bk-author').value.trim(),pages:pages,emoji:el('bk-emoji').value.trim()||'📚',color:bkColor,dailyTime:bkTime,freq:bkFreq,startDate:el('bk-start').value,endDate:el('bk-end').value};if(editBkId){var b=getById(S.books,editBkId);if(b)Object.assign(b,data);showToast('Atualizado ✓');}else{data.id=uid();data.createdAt=Date.now();S.books.push(data);showToast('📚 Livro adicionado!');}save();renderAll();closeModal('modal-book');}
+function deleteBook(){if(!editBkId||!confirm('Excluir livro?'))return;S.books=S.books.filter(function(b){return b.id!==editBkId;});delete S.rLogs[editBkId];delete S.insights[editBkId];save();renderAll();closeModal('modal-book');if(document.getElementById('s-book-detail').classList.contains('active'))goTo('books');showToast('Excluído');}
+
+var rlBookId=null;
+function openReadingLog(bid){rlBookId=bid||curBookId;var books=S.books.filter(function(b){return!isBookDone(b);});var h='<div class="sec-title" style="margin-bottom:6px">Qual livro?</div>';for(var i=0;i<books.length;i++){var b=books[i];var sel=b.id===rlBookId;h+='<div style="padding:9px 12px;background:'+(sel?b.color+'20':'var(--bg3)')+';border:0.5px solid '+(sel?b.color:'var(--border2)')+';border-radius:var(--r3);margin-bottom:6px;cursor:pointer;font-size:13px;font-weight:'+(sel?'700':'500')+';color:var(--text)" data-rlbid="'+b.id+'">'+(b.emoji||'📚')+' '+b.title+'</div>';}if(!books.length)h+='<div style="font-size:12px;color:var(--text3)">Nenhum livro em andamento.</div>';el('rl-book-sel').innerHTML=h;el('rl-book-sel').querySelectorAll('[data-rlbid]').forEach(function(c){c.addEventListener('click',function(){rlBookId=c.getAttribute('data-rlbid');el('rl-book-sel').querySelectorAll('[data-rlbid]').forEach(function(x){var b2=getById(S.books,x.getAttribute('data-rlbid'));var s2=x.getAttribute('data-rlbid')===rlBookId;x.style.background=s2?b2.color+'20':'var(--bg3)';x.style.borderColor=s2?b2.color:'var(--border2)';x.style.fontWeight=s2?'700':'500';});});});if(rlBookId){var b=getById(S.books,rlBookId);if(b){var p=getBookProg(b);if(p.cur)el('rl-page').value=p.cur;}}el('rl-time').value='';el('rl-note').value='';openModal('modal-rlog');}
+function saveReadingLog(){if(!rlBookId){showToast('Selecione um livro');return;}var page=parseInt(el('rl-page').value);if(!page||page<1){showToast('Informe a página');return;}var b=getById(S.books,rlBookId);if(!b)return;if(page>b.pages){showToast('Página maior que o total');return;}if(!S.rLogs[rlBookId])S.rLogs[rlBookId]=[];S.rLogs[rlBookId].push({date:todayKey,page:page,time:parseInt(el('rl-time').value)||0,note:el('rl-note').value.trim(),ts:Date.now()});var done=page>=b.pages;save();renderAll();closeModal('modal-rlog');if(done)showToast('🎉 Livro concluído!');else showToast('📖 Leitura registrada!');if(curBookId===rlBookId)openBookDetail(rlBookId);}
+
+function openAddInsight(bid){curBookId=bid;var b=getById(S.books,bid);el('ins-book-name').textContent=b?b.title:'';el('ins-title').value='';el('ins-body').value='';el('ins-apply').value='';openModal('modal-insight');}
+function saveInsight(){var title=el('ins-title').value.trim();if(!title){showToast('Digite o título');return;}if(!S.insights[curBookId])S.insights[curBookId]=[];S.insights[curBookId].push({id:uid(),title:title,body:el('ins-body').value.trim(),apply:el('ins-apply').value.trim(),date:todayKey,ts:Date.now()});save();renderAll();closeModal('modal-insight');showToast('💡 Insight salvo!');openBookDetail(curBookId);}
+
+function openAddSkill(){editSkId=null;skColor=COLORS[1];el('sk-modal-title').textContent='Nova Habilidade';el('sk-delete-wrap').style.display='none';el('sk-name').value='';el('sk-desc').value='';el('sk-emoji').value='';buildColorGrid('sk-color-grid',skColor,function(c){skColor=c;});openModal('modal-skill');}
+function openEditSkill(skid){var sk=getById(S.skills,skid);if(!sk)return;editSkId=skid;skColor=sk.color||COLORS[1];el('sk-modal-title').textContent='Editar Habilidade';el('sk-delete-wrap').style.display='block';el('sk-name').value=sk.name;el('sk-desc').value=sk.desc||'';el('sk-emoji').value=sk.emoji||'';buildColorGrid('sk-color-grid',skColor,function(c){skColor=c;});openModal('modal-skill');}
+function saveSkill(){var name=el('sk-name').value.trim();if(!name){showToast('Digite o nome');return;}var data={name:name,desc:el('sk-desc').value.trim(),emoji:el('sk-emoji').value.trim()||'⚡',color:skColor};if(editSkId){var sk=getById(S.skills,editSkId);if(sk)Object.assign(sk,data);showToast('Atualizado ✓');}else{data.id=uid();data.createdAt=Date.now();S.skills.push(data);showToast('⚡ Habilidade criada!');}save();renderAll();closeModal('modal-skill');}
+function deleteSkill(){if(!editSkId||!confirm('Excluir?'))return;S.skills=S.skills.filter(function(s){return s.id!==editSkId;});delete S.subs[editSkId];save();renderAll();closeModal('modal-skill');if(document.getElementById('s-skill-detail').classList.contains('active'))goTo('skills');showToast('Excluído');}
+
+function openAddSubcard(skid){curSkillId=skid;editSubId=null;var sk=getById(S.skills,skid);el('sub-modal-title').textContent='Novo Tema';el('sub-modal-parent').textContent=sk?sk.name:'';el('sub-delete-wrap').style.display='none';el('sub-name').value='';el('sub-desc').value='';openModal('modal-sub');}
+function openEditSubcard(skid,subid){curSkillId=skid;editSubId=subid;var subs=S.subs[skid]||[];var sub=null;for(var i=0;i<subs.length;i++){if(subs[i].id===subid){sub=subs[i];break;}}if(!sub)return;var sk=getById(S.skills,skid);el('sub-modal-title').textContent='Editar Tema';el('sub-modal-parent').textContent=sk?sk.name:'';el('sub-delete-wrap').style.display='block';el('sub-name').value=sub.name;el('sub-desc').value=sub.desc||'';openModal('modal-sub');}
+function saveSubcard(){var name=el('sub-name').value.trim();if(!name){showToast('Digite o nome');return;}if(!S.subs[curSkillId])S.subs[curSkillId]=[];if(editSubId){var subs=S.subs[curSkillId];for(var i=0;i<subs.length;i++){if(subs[i].id===editSubId){subs[i].name=name;subs[i].desc=el('sub-desc').value.trim();break;}}showToast('Atualizado ✓');}else{S.subs[curSkillId].push({id:uid(),name:name,desc:el('sub-desc').value.trim()});showToast('Tema adicionado!');}save();renderAll();closeModal('modal-sub');openSkillDetail(curSkillId);}
+function deleteSubcard(){if(!editSubId||!confirm('Excluir tema?'))return;S.subs[curSkillId]=S.subs[curSkillId].filter(function(s){return s.id!==editSubId;});delete S.goals[editSubId];save();renderAll();closeModal('modal-sub');openSkillDetail(curSkillId);showToast('Excluído');}
+
+function openAddGoal(subid){curSubId=subid;goalType='Meta';goalFreq='Diária';goalTarget=10;var sk=getById(S.skills,curSkillId);var subs=S.subs[curSkillId]||[];var sub=null;for(var i=0;i<subs.length;i++){if(subs[i].id===subid){sub=subs[i];break;}}el('goal-modal-title').textContent='Nova Meta';el('goal-modal-sub').textContent=(sk?sk.name+' → ':'')+( sub?sub.name:'');el('goal-name').value='';el('goal-start').value=todayKey;el('goal-end').value='';el('goal-target-val').textContent=goalTarget;buildChipGrid('goal-type-grid',GOAL_TYPES,goalType,function(v){goalType=v;});buildChipGrid('goal-freq-grid',GOAL_FREQS,goalFreq,function(v){goalFreq=v;updateGoalUnit();});updateGoalUnit();openModal('modal-goal');}
+function updateGoalUnit(){var u={Diária:'por dia',Semanal:'por semana',Mensal:'por mês','Única vez':'no total'};el('goal-target-unit').textContent=u[goalFreq]||'vezes';}
+function saveGoal(){var name=el('goal-name').value.trim();if(!name){showToast('Digite a meta');return;}if(!S.goals[curSubId])S.goals[curSubId]=[];S.goals[curSubId].push({id:uid(),name:name,type:goalType,freq:goalFreq,target:goalTarget,startDate:el('goal-start').value,endDate:el('goal-end').value,createdAt:Date.now()});save();renderAll();closeModal('modal-goal');showToast('Meta adicionada!');openSkillDetail(curSkillId);}
+
+var updRcId=null;
+function openAddRecord(){editRcId=null;rcGoal=10;el('rc-modal-title').textContent='Novo Recorde';el('rc-delete-wrap').style.display='none';['rc-name','rc-desc','rc-unit','rc-emoji','rc-start','rc-end'].forEach(function(id){el(id).value='';});el('rc-goal-val').textContent=rcGoal;openModal('modal-record');}
+function openEditRecord(rid){var r=getById(S.records,rid);if(!r)return;editRcId=rid;rcGoal=r.goal||10;el('rc-modal-title').textContent='Editar';el('rc-delete-wrap').style.display='block';el('rc-name').value=r.name;el('rc-desc').value=r.desc||'';el('rc-unit').value=r.unit||'';el('rc-emoji').value=r.emoji||'';el('rc-start').value=r.startDate||'';el('rc-end').value=r.endDate||'';el('rc-goal-val').textContent=rcGoal;openModal('modal-record');}
+function saveRecord(){var name=el('rc-name').value.trim();if(!name){showToast('Digite o nome');return;}var data={name:name,desc:el('rc-desc').value.trim(),goal:rcGoal,unit:el('rc-unit').value.trim()||'unidades',emoji:el('rc-emoji').value.trim()||'🏆',startDate:el('rc-start').value,endDate:el('rc-end').value};if(editRcId){var r=getById(S.records,editRcId);if(r)Object.assign(r,data);showToast('Atualizado ✓');}else{data.id=uid();data.current=0;data.createdAt=Date.now();S.records.push(data);showToast('🏆 Recorde criado!');}save();renderAll();closeModal('modal-record');}
+function deleteRecord(){if(!editRcId||!confirm('Excluir?'))return;S.records=S.records.filter(function(r){return r.id!==editRcId;});save();renderAll();closeModal('modal-record');showToast('Excluído');}
+function openRecordUpdate(rid){var r=getById(S.records,rid);if(!r)return;updRcId=rid;el('ru-name').textContent=r.name;el('ru-val').textContent=r.current||0;el('ru-unit').textContent=r.unit||'unidades';el('ru-note').value='';openModal('modal-rec-upd');}
+function saveRecordUpdate(){var r=getById(S.records,updRcId);if(!r)return;r.current=parseInt(el('ru-val').textContent)||0;if(!S.rLogs2[updRcId])S.rLogs2[updRcId]=[];S.rLogs2[updRcId].push({date:todayKey,value:r.current,note:el('ru-note').value.trim()});var done=r.current>=r.goal;save();renderAll();closeModal('modal-rec-upd');if(done)showToast('🏆 RECORDE BATIDO!');else showToast('Progresso atualizado!');}
+
+function openAddModel(){editMoId=null;moColor=COLORS[3];el('mo-modal-title').textContent='Nova Pessoa';el('mo-delete-wrap').style.display='none';['mo-name','mo-area','mo-emoji','mo-feats','mo-learn','mo-apply','mo-tags'].forEach(function(id){el(id).value='';});buildColorGrid('mo-color-grid',moColor,function(c){moColor=c;});openModal('modal-model');}
+function openEditModel(mid){var m=getById(S.models,mid);if(!m)return;editMoId=mid;moColor=m.color||COLORS[3];el('mo-modal-title').textContent='Editar';el('mo-delete-wrap').style.display='block';el('mo-name').value=m.name;el('mo-area').value=m.area||'';el('mo-emoji').value=m.emoji||'';el('mo-feats').value=m.feats||'';el('mo-learn').value=m.learn||'';el('mo-apply').value=m.apply||'';el('mo-tags').value=m.tags||'';buildColorGrid('mo-color-grid',moColor,function(c){moColor=c;});openModal('modal-model');}
+function saveModel(){var name=el('mo-name').value.trim();if(!name){showToast('Digite o nome');return;}var data={name:name,area:el('mo-area').value.trim(),emoji:el('mo-emoji').value.trim()||'🧠',color:moColor,feats:el('mo-feats').value.trim(),learn:el('mo-learn').value.trim(),apply:el('mo-apply').value.trim(),tags:el('mo-tags').value.trim()};if(editMoId){var m=getById(S.models,editMoId);if(m)Object.assign(m,data);showToast('Atualizado ✓');}else{data.id=uid();data.createdAt=Date.now();S.models.push(data);showToast('🧠 Adicionado!');}save();renderAll();closeModal('modal-model');}
+function deleteModel(){if(!editMoId||!confirm('Excluir?'))return;S.models=S.models.filter(function(m){return m.id!==editMoId;});save();renderAll();closeModal('modal-model');if(document.getElementById('s-model-detail').classList.contains('active'))goTo('models');showToast('Excluído');}
+
+function openAddExcuse(){excuseType='Desculpa';['ex-title','ex-body','ex-reflect','ex-plan'].forEach(function(id){el(id).value='';});buildChipGrid('excuse-type-grid',EXCUSE_TYPES,excuseType,function(v){excuseType=v;});openModal('modal-excuse');}
+function saveExcuse(){var title=el('ex-title').value.trim();if(!title){showToast('Preencha o que não foi cumprido');return;}S.excuses.push({id:uid(),type:excuseType,title:title,body:el('ex-body').value.trim(),reflect:el('ex-reflect').value.trim(),plan:el('ex-plan').value.trim(),date:todayKey,ts:Date.now()});save();renderAll();closeModal('modal-excuse');showToast('Registrado. Agora supere.');}
+
+function openAddGratitude(){el('gr-modal-date').textContent=WEEKDAYS[today.getDay()]+', '+today.getDate()+' de '+MONTHS[today.getMonth()];el('gr-text').value='';var ex=S.gratitude[todayKey]||[];el('gr-existing').innerHTML=ex.length?'<div class="sec-title" style="margin-bottom:6px">Já registrado hoje</div>'+ex.map(function(g){return'<div style="font-size:12px;color:var(--text3);padding:3px 0;border-bottom:0.5px solid var(--border)">• '+g+'</div>';}).join(''):'';openModal('modal-grat');}
+function saveGratitude(){var text=el('gr-text').value.trim();if(!text){showToast('Escreva pelo que é grato');return;}if(!S.gratitude[todayKey])S.gratitude[todayKey]=[];S.gratitude[todayKey].push(text);save();renderAll();closeModal('modal-grat');showToast('🙏 Gratidão registrada!');}
+
+var currentScreen='home';
+function goTo(name){document.querySelectorAll('.screen').forEach(function(s){s.classList.remove('active');});el('s-'+name).classList.add('active');currentScreen=name;document.querySelectorAll('.bnav-item').forEach(function(n){n.classList.remove('on');});var map={home:'home',books:'books','book-detail':'books',skills:'skills','skill-detail':'skills',records:'records',models:'more','model-detail':'more',excuses:'more',gratitude:'more'};var nid='nav-'+(map[name]||'home');if(el(nid))el(nid).classList.add('on');el('fab-btn').style.display=['book-detail','model-detail'].indexOf(name)>=0?'none':'flex';}
+
+function handleFab(){var s=currentScreen;if(s==='home'||s==='books')openAddBook();else if(s==='skills'||s==='skill-detail')openAddSkill();else if(s==='records')openAddRecord();else if(s==='models'||s==='model-detail')openAddModel();else if(s==='excuses')openAddExcuse();else if(s==='gratitude')openAddGratitude();else openAddBook();}
+
+var toastT;
+function showToast(msg){var t=el('toast');t.textContent=msg;t.classList.add('show');clearTimeout(toastT);toastT=setTimeout(function(){t.classList.remove('show');},2200);}
+
+function init(){
+  load();
+  el('nav-home').addEventListener('click',function(){goTo('home');});
+  el('nav-books').addEventListener('click',function(){goTo('books');});
+  el('nav-skills').addEventListener('click',function(){goTo('skills');});
+  el('nav-records').addEventListener('click',function(){goTo('records');});
+  el('nav-more').addEventListener('click',function(){openModal('modal-more');});
+  el('fab-btn').addEventListener('click',handleFab);
+  el('back-book').addEventListener('click',function(){goTo('books');});
+  el('back-skill').addEventListener('click',function(){goTo('skills');});
+  el('back-model').addEventListener('click',function(){goTo('models');});
+  el('bk-insight-btn').addEventListener('click',function(){if(curBookId)openAddInsight(curBookId);});
+  el('bk-edit-btn').addEventListener('click',function(){if(curBookId)openEditBook(curBookId);});
+  document.querySelectorAll('.sk-tab').forEach(function(t){t.addEventListener('click',function(){renderSkillTab(t.getAttribute('data-tab'));});});
+  document.querySelectorAll('.overlay').forEach(function(ov){ov.addEventListener('click',function(e){if(e.target===ov)ov.classList.remove('open');});});
+  el('bk-save-btn').addEventListener('click',saveBook);el('bk-cancel-btn').addEventListener('click',function(){closeModal('modal-book');});el('bk-delete-btn').addEventListener('click',deleteBook);
+  el('bk-time-minus').addEventListener('click',function(){bkTime=Math.max(5,bkTime-5);el('bk-time-val').textContent=bkTime;});
+  el('bk-time-plus').addEventListener('click',function(){bkTime=Math.min(180,bkTime+5);el('bk-time-val').textContent=bkTime;});
+  el('bk-freq-minus').addEventListener('click',function(){bkFreq=Math.max(1,bkFreq-1);el('bk-freq-val').textContent=bkFreq;});
+  el('bk-freq-plus').addEventListener('click',function(){bkFreq=Math.min(7,bkFreq+1);el('bk-freq-val').textContent=bkFreq;});
+  el('rl-save-btn').addEventListener('click',saveReadingLog);el('rl-cancel-btn').addEventListener('click',function(){closeModal('modal-rlog');});
+  el('ins-save-btn').addEventListener('click',saveInsight);el('ins-cancel-btn').addEventListener('click',function(){closeModal('modal-insight');});
+  el('sk-save-btn').addEventListener('click',saveSkill);el('sk-cancel-btn').addEventListener('click',function(){closeModal('modal-skill');});el('sk-delete-btn').addEventListener('click',deleteSkill);
+  el('sub-save-btn').addEventListener('click',saveSubcard);el('sub-cancel-btn').addEventListener('click',function(){closeModal('modal-sub');});el('sub-delete-btn').addEventListener('click',deleteSubcard);
+  el('goal-save-btn').addEventListener('click',saveGoal);el('goal-cancel-btn').addEventListener('click',function(){closeModal('modal-goal');});
+  el('goal-target-minus').addEventListener('click',function(){goalTarget=Math.max(1,goalTarget-1);el('goal-target-val').textContent=goalTarget;});
+  el('goal-target-plus').addEventListener('click',function(){goalTarget++;el('goal-target-val').textContent=goalTarget;});
+  el('rc-save-btn').addEventListener('click',saveRecord);el('rc-cancel-btn').addEventListener('click',function(){closeModal('modal-record');});el('rc-delete-btn').addEventListener('click',deleteRecord);
+  el('rc-goal-minus').addEventListener('click',function(){rcGoal=Math.max(1,rcGoal-1);el('rc-goal-val').textContent=rcGoal;});
+  el('rc-goal-plus').addEventListener('click',function(){rcGoal++;el('rc-goal-val').textContent=rcGoal;});
+  el('ru-save-btn').addEventListener('click',saveRecordUpdate);el('ru-cancel-btn').addEventListener('click',function(){closeModal('modal-rec-upd');});
+  el('ru-minus').addEventListener('click',function(){var v=parseInt(el('ru-val').textContent)||0;if(v>0)el('ru-val').textContent=v-1;});
+  el('ru-plus').addEventListener('click',function(){el('ru-val').textContent=(parseInt(el('ru-val').textContent)||0)+1;});
+  el('mo-save-btn').addEventListener('click',saveModel);el('mo-cancel-btn').addEventListener('click',function(){closeModal('modal-model');});el('mo-delete-btn').addEventListener('click',deleteModel);
+  el('ex-save-btn').addEventListener('click',saveExcuse);el('ex-cancel-btn').addEventListener('click',function(){closeModal('modal-excuse');});
+  el('gr-save-btn').addEventListener('click',saveGratitude);el('gr-cancel-btn').addEventListener('click',function(){closeModal('modal-grat');});
+  el('more-models').addEventListener('click',function(){closeModal('modal-more');goTo('models');});
+  el('more-excuses').addEventListener('click',function(){closeModal('modal-more');goTo('excuses');});
+  el('more-grat').addEventListener('click',function(){closeModal('modal-more');goTo('gratitude');});
+  el('more-reading').addEventListener('click',function(){closeModal('modal-more');openReadingLog(null);});
+  renderAll();
+}
+document.addEventListener('DOMContentLoaded',init);
+})();
+</script></body></html>
